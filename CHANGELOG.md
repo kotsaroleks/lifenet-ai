@@ -1,5 +1,10 @@
 # Changelog
 
+## V-0.1.1 - 2026-12-24
+
+### Fixed
+- Documentation (`LifeNet_PoC_Documentation.docx`, Agent 08 section): the detection window is now 10 s (was 15 s), and the held-out metrics now match the current model: accuracy 87.2%, precision 96.2%, recall 80.6%, F1 87.7%. The sentence states that these are measured on half B of KDDTest+ (11,272 rows) and that the threshold 0.1583 was selected on half A. Formatting of the document was not changed.
+
 ## V-0.1.0 - 2026-12-24
 
 ### Changed
