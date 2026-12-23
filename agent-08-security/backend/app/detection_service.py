@@ -12,23 +12,23 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Literal
 
+from app.classifier import get_classifier
 from app.config import settings
 
 AttackCategory = Literal["dos", "probe", "r2l", "u2r"]
 EscalationAction = Literal["none", "new_incident", "incident_updated"]
-
-ANOMALY_SCORE_THRESHOLD = 0.5
 
 ANOMALY_TYPE_LABELS: dict[str, str] = {
     "dos": "Anomalous DoS Traffic Pattern",
     "probe": "Anomalous Network Probing Pattern",
     "r2l": "Anomalous Remote-to-Local Access Pattern",
     "u2r": "Anomalous Privilege-Escalation Pattern",
+    "normal": "Anomalous Network Traffic Pattern",
 }
 
 
 def is_anomalous(score: float) -> bool:
-    return score >= ANOMALY_SCORE_THRESHOLD
+    return score >= get_classifier().threshold
 
 
 @dataclass(frozen=True)

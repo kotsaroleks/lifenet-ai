@@ -1,8 +1,8 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { FlowMessage } from "../api/types";
 
-// Must match the backend's detection_service.ANOMALY_SCORE_THRESHOLD.
-const ANOMALY_SCORE_THRESHOLD = 0.5;
+// Must match `threshold` in the backend's app/data/anomaly_classifier_meta.json.
+const ANOMALY_SCORE_THRESHOLD = 0.15826437428707005;
 
 export function AnomalyScoreChart({ flows }: { flows: FlowMessage[] }) {
   const data = flows.map((f, i) => ({ index: i, score: f.anomaly_score }));

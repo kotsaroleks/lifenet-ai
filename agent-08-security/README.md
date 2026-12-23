@@ -21,22 +21,23 @@ own ports, in its own Docker Compose stack.
   ("budget a few days for approval, not instant download" — the spec's own words) — the same
   blocking friction as several other agents' originally-named sources in this series. NSL-KDD is
   freely downloadable with zero registration. See [`scripts/train_classifier.py`](scripts/train_classifier.py).
-  **Real held-out metrics against `KDDTest+`** (125,973 real training rows, 22,544 real held-out
-  test rows — see [`anomaly_classifier_meta.json`](backend/app/data/anomaly_classifier_meta.json)):
+  **Real held-out metrics against `KDDTest+`** (125,973 real training rows; measured on half B,
+  11,272 rows — see [`anomaly_classifier_meta.json`](backend/app/data/anomaly_classifier_meta.json)):
 
   | Metric | Value |
   |---|---|
-  | Accuracy | 76.2% |
-  | Precision | 96.7% |
-  | Recall | 60.3% |
-  | F1 | 74.3% |
+  | Accuracy | 87.17% |
+  | Precision | 96.22% |
+  | Recall | 80.63% |
+  | F1 | 87.74% |
+  | Escalation threshold | 0.1583 |
 
-  These are the *actual* numbers this exact model produced, not invented. NSL-KDD's test set
-  intentionally includes attack subtypes absent from training (a known design feature testing
-  generalization) — that's exactly why real-world held-out accuracy lands well below a train-set
-  self-score, and why precision is much higher than recall (the model is conservative: when it
-  flags something, it's usually right, but it misses some genuinely novel attack patterns it
-  never saw in training). This is the benchmark working as intended, not a flaw in this PoC.
+  The threshold was selected on half A with minimum precision 0.955 on A. For baseline comparison,
+  threshold 0.5 on the same half B produced precision 0.9717 and recall 0.61. These are the
+  *actual* numbers this exact model produced, not invented. NSL-KDD's test set intentionally
+  includes attack subtypes absent from training (a known design feature testing generalization),
+  while the selected threshold provides a stronger balance between precision and recall for this
+  PoC.
 - **The Gateway/Server topology is entirely simulated** — a small fixed set of mock hostnames
   styled after LIFENET's *publicly described* Gateway → Server architecture shape, not a
   representation of real infrastructure (which is proprietary and unknown to this PoC). Every
@@ -66,7 +67,7 @@ would require the platform owner's direct involvement and real telemetry.
 ```
 [Flow Simulator] real NSL-KDD rows -> fictional Gateway/Server topology
       -> [Anomaly Classifier] real RandomForest, trained once, committed artifact
-      -> [Detection Service] rolling 15s window, rate+floor escalation, cooldown guard
+      -> [Detection Service] rolling 10s window, rate+floor escalation, cooldown guard
       -> [Escalation & Audit Service] IncidentRow + full timestamped audit trail
       -> [WebSocket broadcast] flow + incident messages, live
       -> [SOC Dashboard UI] (React) flow volume, anomaly score trend, incident queue/detail

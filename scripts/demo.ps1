@@ -59,8 +59,8 @@ Write-Host "    reviewer_status=$($reviewed.reviewer_status)" -ForegroundColor G
 
 Write-Host ""
 Write-Host "==> Manual verification steps:" -ForegroundColor Yellow
-Write-Host "    1. Open $FrontendUrl/ambulance (or http://localhost:5173/ambulance in dev mode), pick a scenario, watch the live ECG trace + vitals."
-Write-Host "    2. Open $FrontendUrl/dashboard (or :5173/dashboard) in another tab and watch alerts arrive with the <5s LatencyBadge."
+Write-Host "    1. Open $FrontendUrl/agent-01/ambulance (or http://localhost:5173/agent-01/ambulance in dev mode), pick a scenario, watch the live ECG trace + vitals."
+Write-Host "    2. Open $FrontendUrl/agent-01/dashboard (or :5173/agent-01/dashboard) in another tab and watch alerts arrive with the <5s LatencyBadge."
 Write-Host "    3. To probe the raw WebSocket streams (host has no python/node): "
 Write-Host "         docker compose exec backend python tests/manual_ws_probe.py <run_id>"
 Write-Host ""
