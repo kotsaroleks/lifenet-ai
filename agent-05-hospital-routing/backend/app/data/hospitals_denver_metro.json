@@ -1,0 +1,317 @@
+[
+  {
+    "facility_id": "060003",
+    "name": "LONGMONT UNITED HOSPITAL",
+    "city": "LONGMONT",
+    "lat": 40.18204,
+    "lon": -105.12617,
+    "cms_overall_rating": 3,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 141
+  },
+  {
+    "facility_id": "060009",
+    "name": "LUTHERAN MEDICAL CENTER",
+    "city": "WHEAT RIDGE",
+    "lat": 39.76799,
+    "lon": -105.09058,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "II",
+      "stroke_center_level": "Primary",
+      "cath_lab": true
+    },
+    "bed_count": 398
+  },
+  {
+    "facility_id": "060011",
+    "name": "DENVER HEALTH & HOSPITAL AUTHORITY",
+    "city": "DENVER",
+    "lat": 39.72815,
+    "lon": -104.99102,
+    "cms_overall_rating": 3,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "I",
+      "stroke_center_level": "Comprehensive",
+      "cath_lab": true
+    },
+    "bed_count": 555
+  },
+  {
+    "facility_id": "060014",
+    "name": "HCA HEALTHONE PRESBYTERIAN ST LUKE'S",
+    "city": "DENVER",
+    "lat": 39.74715,
+    "lon": -104.96701,
+    "cms_overall_rating": 2,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "II",
+      "stroke_center_level": "Primary",
+      "cath_lab": true
+    },
+    "bed_count": 388
+  },
+  {
+    "facility_id": "060015",
+    "name": "CENTURA HEALTH-ST ANTHONY HOSPITAL",
+    "city": "LAKEWOOD",
+    "lat": 39.71446,
+    "lon": -105.12949,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "I",
+      "stroke_center_level": "Comprehensive",
+      "cath_lab": true
+    },
+    "bed_count": 630
+  },
+  {
+    "facility_id": "060024",
+    "name": "UNIVERSITY OF COLORADO HOSPITAL AUTHORITY",
+    "city": "AURORA",
+    "lat": 39.74254,
+    "lon": -104.84166,
+    "cms_overall_rating": 5,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "I",
+      "stroke_center_level": "Comprehensive",
+      "cath_lab": true
+    },
+    "bed_count": 720
+  },
+  {
+    "facility_id": "060027",
+    "name": "BOULDER COMMUNITY HEALTH",
+    "city": "BOULDER",
+    "lat": 40.01654,
+    "lon": -105.23625,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "III",
+      "stroke_center_level": "Primary",
+      "cath_lab": true
+    },
+    "bed_count": 265
+  },
+  {
+    "facility_id": "060028",
+    "name": "SAINT JOSEPH HOSPITAL",
+    "city": "DENVER",
+    "lat": 39.74618,
+    "lon": -104.97109,
+    "cms_overall_rating": 5,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "III",
+      "stroke_center_level": "Primary",
+      "cath_lab": true
+    },
+    "bed_count": 365
+  },
+  {
+    "facility_id": "060032",
+    "name": "HCA HEALTHONE ROSE",
+    "city": "DENVER",
+    "lat": 39.73164,
+    "lon": -104.93341,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "III",
+      "stroke_center_level": null,
+      "cath_lab": true
+    },
+    "bed_count": 422
+  },
+  {
+    "facility_id": "060034",
+    "name": "HCA-HEALTHONE DBA SWEDISH MEDICAL CENTER",
+    "city": "ENGLEWOOD",
+    "lat": 39.65428,
+    "lon": -104.98122,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "I",
+      "stroke_center_level": "Comprehensive",
+      "cath_lab": true
+    },
+    "bed_count": 408
+  },
+  {
+    "facility_id": "060064",
+    "name": "AdventHealth Porter",
+    "city": "DENVER",
+    "lat": 39.67091,
+    "lon": -104.97356,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "III",
+      "stroke_center_level": null,
+      "cath_lab": true
+    },
+    "bed_count": 268
+  },
+  {
+    "facility_id": "060065",
+    "name": "HCA HEALTHONE MOUNTAIN RIDGE",
+    "city": "THORNTON",
+    "lat": 39.86451,
+    "lon": -104.98599,
+    "cms_overall_rating": 3,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 82
+  },
+  {
+    "facility_id": "060100",
+    "name": "THE MEDICAL CENTER OF AURORA & SOUTH HOSPITAL",
+    "city": "AURORA",
+    "lat": 39.69025,
+    "lon": -104.83214,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "II",
+      "stroke_center_level": null,
+      "cath_lab": true
+    },
+    "bed_count": 346
+  },
+  {
+    "facility_id": "060104",
+    "name": "CENTURA HEALTH-ST ANTHONY NORTH HEALTH CAMPUS",
+    "city": "WESTMINSTER",
+    "lat": 39.95543,
+    "lon": -104.9914,
+    "cms_overall_rating": 5,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "IV",
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 65
+  },
+  {
+    "facility_id": "060112",
+    "name": "SKY RIDGE MEDICAL CENTER",
+    "city": "LONE TREE",
+    "lat": 39.52933,
+    "lon": -104.87114,
+    "cms_overall_rating": 3,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": "II",
+      "stroke_center_level": "Primary",
+      "cath_lab": true
+    },
+    "bed_count": 254
+  },
+  {
+    "facility_id": "060113",
+    "name": "AdventHealth Littleton",
+    "city": "LITTLETON",
+    "lat": 39.57556,
+    "lon": -104.98588,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 231
+  },
+  {
+    "facility_id": "060114",
+    "name": "AdventHealth Parker",
+    "city": "PARKER",
+    "lat": 39.54717,
+    "lon": -104.76916,
+    "cms_overall_rating": 5,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 90
+  },
+  {
+    "facility_id": "060116",
+    "name": "GOOD SAMARITAN MEDICAL CENTER LLC",
+    "city": "LAFAYETTE",
+    "lat": 39.97083,
+    "lon": -105.08623,
+    "cms_overall_rating": 4,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 88
+  },
+  {
+    "facility_id": "060129",
+    "name": "UCHEALTH BROOMFIELD HOSPITAL",
+    "city": "BROOMFIELD",
+    "lat": 39.91039,
+    "lon": -105.09145,
+    "cms_overall_rating": null,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 40
+  },
+  {
+    "facility_id": "063301",
+    "name": "CHILDREN'S HOSPITAL COLORADO",
+    "city": "AURORA",
+    "lat": 39.74222,
+    "lon": -104.83615,
+    "cms_overall_rating": null,
+    "has_emergency_department": true,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 445
+  },
+  {
+    "facility_id": "064003",
+    "name": "COLORADO MENTAL HEALTH HOSPITAL IN FORT LOGAN",
+    "city": "DENVER",
+    "lat": 39.64219,
+    "lon": -105.03321,
+    "cms_overall_rating": null,
+    "has_emergency_department": false,
+    "capabilities": {
+      "trauma_level": null,
+      "stroke_center_level": null,
+      "cath_lab": false
+    },
+    "bed_count": 195
+  }
+]

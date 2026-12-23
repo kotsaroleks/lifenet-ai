@@ -1,0 +1,9 @@
+hcpcs_code,description,rate_type,allowed_amount_usd,fee_schedule_year,contractor,locality,gpci
+A0425,Ground mileage per statute mile,per_mile,9.33,2026,04112,01,1.064
+A0426,ALS1 non-emergency transport,flat,363.90,2026,04112,01,1.064
+A0427,ALS1 emergency transport,flat,576.18,2026,04112,01,1.064
+A0428,BLS non-emergency transport,flat,303.25,2026,04112,01,1.064
+A0429,BLS emergency transport,flat,485.21,2026,04112,01,1.064
+A0432,Paramedic ALS intercept (PI) rural volunteer,flat,530.69,2026,04112,01,1.064
+A0433,ALS2,flat,833.95,2026,04112,01,1.064
+A0434,Specialty care transport (SCT),flat,985.58,2026,04112,01,1.064

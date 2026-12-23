@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LifeNet AI — Concept PoC Index</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #020617;
+    --panel: #0f172a;
+    --border: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --live: #10b981;
+    --planned: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 24px 24px; }
+  header { text-align: center; margin-bottom: 32px; }
+  header h1 { font-size: 1.75rem; margin: 0 0 8px; }
+  header p { color: var(--muted); font-size: 0.9rem; max-width: 640px; margin: 0 auto; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card.live { border-color: #065f46; }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .num { color: var(--muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; }
+  .name { font-size: 1.05rem; font-weight: 600; margin: 2px 0 0; }
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge.live { background: var(--live); color: #022c22; }
+  .badge.planned { background: var(--planned); color: #e2e8f0; }
+  .objective { color: var(--muted); font-size: 0.85rem; flex: 1; }
+  .links { display: flex; gap: 10px; align-items: center; font-size: 0.8rem; }
+  .links a {
+    color: var(--bg);
+    background: var(--accent);
+    text-decoration: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .links a.secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 5px 11px;
+  }
+  .no-links { color: var(--muted); font-size: 0.8rem; font-style: italic; }
+  footer {
+    margin-top: 40px;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>LifeNet AI — Concept PoC Index</h1>
+    <p>
+      An internal index of independent concept proofs-of-concept exploring agentic ideas for the
+      publicly described LIFENET/LIFEPAK ecosystem. Not affiliated with or endorsed by Stryker.
+      Each PoC uses its own synthetic, curated, or real open data — see each project's own README
+      for exactly what's real vs. simulated.
+    </p>
+  </header>
+
+  <div class="grid">
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 01</span><div class="name">Pre-Arrival Triage &amp; Handoff Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Turns a simulated prehospital vitals/ECG stream into a structured STEMI/stroke alert on a mock
+        ED dashboard, with human-in-the-loop review.
+      </div>
+      <div class="links">
+        <a data-agent="01" data-kind="app" href="/agent-01/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="01" data-kind="health" href="/agent-01/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 02</span><div class="name">Autonomous ePCR Documentation Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Auto-drafts a structured, NEMSIS-v3-shaped patient care report from a simulated crew radio
+        transcript, and flags missing required fields before a call clears.
+      </div>
+      <div class="links">
+        <a data-agent="02" data-kind="app" href="/agent-02/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="02" data-kind="health" href="/agent-02/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 03</span><div class="name">Fleet Readiness Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Watches a simulated device fleet's battery/self-test/firmware telemetry, predicts at-risk
+        units using models trained on real NASA battery-aging and UCI failure-mode data, and
+        auto-generates service tickets.
+      </div>
+      <div class="links">
+        <a data-agent="03" data-kind="app" href="/agent-03/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="03" data-kind="health" href="/agent-03/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 04</span><div class="name">Clinical Quality &amp; Compliance Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Scores closed EMS cases against real AHA-sourced STEMI/stroke/cardiac-arrest performance
+        measures, flags deviations with evidence for physician review, and assembles a CQI report
+        with real CARES benchmark context, exportable as a PDF.
+      </div>
+      <div class="links">
+        <a data-agent="04" data-kind="app" href="/agent-04/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="04" data-kind="health" href="/agent-04/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 05</span><div class="name">Hospital Capacity &amp; Routing Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Matches an incoming patient's acuity to real-time bed/specialist availability across a real
+        Denver-metro hospital network (real CMS data, real drive times via OSRM) and recommends the
+        best-fit receiving facility, with explainable reasoning.
+      </div>
+      <div class="links">
+        <a data-agent="05" data-kind="app" href="/agent-05/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="05" data-kind="health" href="/agent-05/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 06</span><div class="name">Billing &amp; Revenue Cycle Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Extracts billable procedures from a closed PCR (real cross-agent fetch from Agent 02, or a
+        synthetic fallback), prices them against real CMS CY2026 ambulance fee schedule rates, and
+        flags likely denial risks (real CARC categories) before a claim is filed.
+      </div>
+      <div class="links">
+        <a data-agent="06" data-kind="app" href="/agent-06/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="06" data-kind="health" href="/agent-06/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 07</span><div class="name">Training &amp; Simulation Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Converts synthetic patient data into case-mix-weighted (real 2024 NEMSIS data) branching
+        training scenarios, and gives trainees protocol-referenced feedback cited to the real 2021
+        NHTSA National EMS Education Standards.
+      </div>
+      <div class="links">
+        <a data-agent="07" data-kind="app" href="/agent-07/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="07" data-kind="health" href="/agent-07/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="card-top">
+        <div><span class="num">AGENT 08</span><div class="name">Security &amp; Anomaly Watch Agent</div></div>
+        <span class="badge live">Live</span>
+      </div>
+      <div class="objective">
+        Monitors simulated Gateway/Server data-flow telemetry, detects anomalies with a real
+        RandomForest classifier trained on the real NSL-KDD network-intrusion benchmark, and
+        escalates breaches into fully-audited incidents on a live SOC dashboard.
+      </div>
+      <div class="links">
+        <a data-agent="08" data-kind="app" href="/agent-08/" target="_blank" rel="noopener">Open App</a>
+        <a class="secondary" data-agent="08" data-kind="health" href="/agent-08/api/v1/health" target="_blank" rel="noopener">API health</a>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Independent concept PoC index. Not affiliated with or endorsed by Stryker. See each project's
+    README for its own data-methodology disclaimer.
+  </footer>
+</div>
+<script>
+  (function () {
+    // This page is normally served directly on its own port (8090), where
+    // each card's relative /agent-0N/ links 404 (nothing on this container
+    // proxies them). It can also be reached through a shared reverse proxy
+    // (a local Caddy instance or a public tunnel, e.g. for an internet demo),
+    // where those same relative links resolve correctly against the proxy.
+    // Only rewrite to absolute localhost URLs in the direct-access case.
+    if (window.location.port !== "8090") return;
+    var PORTS = {
+      "01": { frontend: 3000, backend: 8010 },
+      "02": { frontend: 3001, backend: 8021 },
+      "03": { frontend: 3002, backend: 8031 },
+      "04": { frontend: 3003, backend: 8041 },
+      "05": { frontend: 3004, backend: 8051 },
+      "06": { frontend: 3005, backend: 8061 },
+      "07": { frontend: 3006, backend: 8071 },
+      "08": { frontend: 3007, backend: 8082 },
+    };
+    document.querySelectorAll("a[data-agent]").forEach(function (a) {
+      var p = PORTS[a.getAttribute("data-agent")];
+      if (!p) return;
+      a.href = a.getAttribute("data-kind") === "health"
+        ? "http://localhost:" + p.backend + "/v1/health"
+        : "http://localhost:" + p.frontend;
+    });
+  })();
+</script>
+</body>
+</html>

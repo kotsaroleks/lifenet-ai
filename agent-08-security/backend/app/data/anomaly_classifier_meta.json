@@ -1,0 +1,9 @@
+{
+  "accuracy": 0.7622,
+  "precision": 0.9671,
+  "recall": 0.6028,
+  "f1": 0.7427,
+  "train_rows": 125973,
+  "test_rows": 22544,
+  "note": "Real held-out metrics against KDDTest+, which intentionally includes attack subtypes absent from KDDTrain+ (a known NSL-KDD design feature testing generalization) -- expect noticeably below train-set self-score, that's the benchmark working as intended, not a bug."
+}

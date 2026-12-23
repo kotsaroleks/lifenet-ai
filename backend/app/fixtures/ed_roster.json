@@ -1,0 +1,18 @@
+{
+  "facility_name": "Riverside Regional ED (fictional, PoC only)",
+  "cath_lab": {
+    "status": "available",
+    "on_call_team": ["Dr. A. Chen (interventional cardiology)", "RN M. Torres", "RT J. Whitfield"]
+  },
+  "stroke_team": {
+    "status": "available",
+    "on_call_team": ["Dr. R. Patel (neurology)", "RN K. Nguyen"]
+  },
+  "beds": {
+    "ed_open": 6,
+    "ed_total": 18,
+    "icu_open": 2,
+    "icu_total": 12
+  },
+  "note": "Static fixture for demo framing only -- not wired to any real hospital system. A real MVP would pull this from the receiving facility's bed-management/EHR system, not a JSON file."
+}
