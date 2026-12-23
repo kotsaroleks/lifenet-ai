@@ -48,5 +48,7 @@ async def review_flag(
 
 @router.get("/v1/flags/{flag_id}/reviews", response_model=list[FlagReviewRecord])
 async def list_reviews(flag_id: str, session: AsyncSession = Depends(get_session)) -> list[FlagReviewRecord]:
+    if await flag_service.get_flag(session, flag_id) is None:
+        raise HTTPException(status_code=404, detail="flag_id not found")
     rows = await flag_service.list_reviews(session, flag_id)
     return [FlagReviewRecord(status=r.status, notes=r.notes, reviewed_at=r.reviewed_at) for r in rows]

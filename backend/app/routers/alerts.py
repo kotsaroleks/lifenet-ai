@@ -37,4 +37,6 @@ async def review_alert(
 
 @router.get("/v1/alerts/{alert_id}/reviews", response_model=list[ReviewRecord])
 async def get_alert_reviews(alert_id: str, session: AsyncSession = Depends(get_session)) -> list[ReviewRecord]:
+    if await alert_service.get_alert(session, alert_id) is None:
+        raise HTTPException(status_code=404, detail="alert not found")
     return await alert_service.get_reviews(session, alert_id)

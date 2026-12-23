@@ -80,6 +80,8 @@ async def decide(session: AsyncSession, session_id: str, decision_point: str, ch
         raise SessionAlreadyCompletedError(session_id)
 
     scenario = await get_scenario_row(session, row.scenario_id)
+    if any(dp["point_id"] == decision_point for dp in scenario.decision_points[: row.current_index]):
+        raise DuplicateDecisionError(decision_point)
     expected_dp = scenario.decision_points[row.current_index]
 
     if decision_point != expected_dp["point_id"]:

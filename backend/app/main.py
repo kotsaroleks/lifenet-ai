@@ -6,12 +6,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db import init_db
 from app.routers import alerts, dashboard, health, runs
+from app.run_manager import run_manager
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
     yield
+    await run_manager.shutdown()
 
 
 app = FastAPI(title="Pre-Arrival Triage & Handoff Agent PoC", lifespan=lifespan)

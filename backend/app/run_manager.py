@@ -75,6 +75,7 @@ class RunState:
     ecg: EcgGenerator
     vitals: VitalsGenerator
     status: str = "running"
+    stop_requested: bool = False
     latest_vitals: dict = field(default_factory=dict)
     beats: list[Beat] = field(default_factory=list)
     smoothed_vitals: dict | None = None
@@ -102,10 +103,19 @@ class RunManager:
     def active_run_ids(self) -> list[str]:
         return [run_id for run_id, state in self._runs.items() if state.status == "running"]
 
+    # A stream is asked to stop and leaves its loop between frames. Cancelling
+    # the task could cut a database write in half and leave SQLite locked.
+
     def forget(self, run_id: str) -> None:
         state = self._runs.pop(run_id, None)
-        if state is not None and state.task is not None:
-            state.task.get_loop().call_soon_threadsafe(state.task.cancel)
+        if state is not None:
+            state.stop_requested = True
+
+    async def shutdown(self) -> None:
+        for state in self._runs.values():
+            state.stop_requested = True
+        tasks = [state.task for state in self._runs.values() if state.task is not None and not state.task.done()]
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     def _evict_finished(self) -> None:
         finished = [run_id for run_id, state in self._runs.items() if state.status != "running"]
@@ -194,7 +204,7 @@ class RunManager:
         loop = asyncio.get_running_loop()
         next_frame_at = loop.time()
         try:
-            while elapsed < settings.max_run_duration_s:
+            while elapsed < settings.max_run_duration_s and not state.stop_requested:
                 state.latest_vitals = state.vitals.step(FRAME_DT)
                 frame = state.ecg.sample_frame(
                     t_start=elapsed,
