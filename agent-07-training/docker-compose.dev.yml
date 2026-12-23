@@ -3,7 +3,7 @@ services:
     volumes:
       - ./backend/app:/app/app
       - ./backend/tests:/app/tests
-      - backend_data:/app/data
+      - backend_data:/app/db_data
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
   frontend:
@@ -14,5 +14,5 @@ services:
       - ./frontend/index.html:/app/index.html
       - /app/node_modules
     ports:
-      - "5174:5173"
+      - "127.0.0.1:5179:5173"
     command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]

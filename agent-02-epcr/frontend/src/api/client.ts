@@ -35,12 +35,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json" },
     ...init,
   });
-  if (res.status === 409) {
-    const detail = await res.json();
-    throw new ClearBlockedError(detail.detail ?? detail);
-  }
   if (!res.ok) {
-    throw new Error(`${init?.method ?? "GET"} ${path} failed: ${res.status}`);
+    const body = await res.json().catch(() => null);
+    if (res.status === 409 && body?.detail?.missing) {
+      throw new ClearBlockedError(body.detail);
+    }
+    const reason = typeof body?.detail === "string" ? body.detail : `${init?.method ?? "GET"} ${path} failed: ${res.status}`;
+    throw new Error(reason);
   }
   return res.json() as Promise<T>;
 }

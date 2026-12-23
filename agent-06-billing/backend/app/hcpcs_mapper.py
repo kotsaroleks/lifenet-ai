@@ -32,7 +32,13 @@ _TRANSPORT_DESCRIPTIONS: dict[str, str] = {
     "A0434": "Specialty care transport (SCT)",
 }
 
-ALS2_MEDICATION_THRESHOLD = 2  # mirrors CMS's real ALS2 definition: IV administration of >1 medication
+# CMS Benefit Policy Manual ch. 10, 30.1.1: ALS2 needs at least three separate
+# IV push/bolus or infusion administrations, or an ALS2 procedure (an
+# intraosseous line is one). Oral and nebulized doses never count toward it.
+ALS2_IV_ADMINISTRATION_THRESHOLD = 3
+# Routes treated as beyond basic life support scope. Scope of practice is set
+# by each state, so this errs toward the cheaper code.
+_ALS_ROUTES = {"IV", "IO", "IM"}
 
 # A0432 (rural paramedic ALS intercept) is deliberately never auto-selected --
 # it depends on a two-unit dispatch/organizational fact (a volunteer BLS unit
@@ -82,18 +88,20 @@ def _determine_transport_level(nemsis_elements: dict) -> tuple[TransportLevel, s
     if _has_sct_indicator(nemsis_elements):
         return "SCT", "eResponse.99 (PoC-invented SCT indicator, synthetic PCRs only)"
 
+    route = nemsis_elements.get("eMedications.04")
     med_count = _medication_count(nemsis_elements)
-    if med_count >= ALS2_MEDICATION_THRESHOLD:
+    if route == "IV" and med_count >= ALS2_IV_ADMINISTRATION_THRESHOLD:
         source = "eMedications.99" if "eMedications.99" in nemsis_elements else "eMedications.03"
-        return "ALS2", f"{source} ({med_count} medications administered)"
+        return "ALS2", f"{source} ({med_count} IV administrations)"
+    if route == "IO":
+        return "ALS2", "eMedications.04 (intraosseous line)"
 
-    has_ecg = _has_ecg(nemsis_elements)
-    if has_ecg and med_count >= 1:
-        return "ALS1", "eProcedures.03 (12-Lead ECG Acquisition) + eMedications.03"
-    if has_ecg:
-        return "ALS1", "eProcedures.03 (12-Lead ECG Acquisition)"
-    if med_count >= 1:
-        return "ALS1", "eMedications.03 (medication administered)"
+    als_medication = med_count >= 1 and route in _ALS_ROUTES
+    if _has_ecg(nemsis_elements):
+        source = "eProcedures.03 (12-Lead ECG Acquisition)"
+        return "ALS1", f"{source} + eMedications.04" if als_medication else source
+    if als_medication:
+        return "ALS1", f"eMedications.04 ({route} medication)"
 
     return "BLS", "no ALS-level procedures or medications documented"
 

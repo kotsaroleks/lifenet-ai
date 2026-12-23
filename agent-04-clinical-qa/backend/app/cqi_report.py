@@ -13,6 +13,7 @@ Lifeline measure definitions and case populations are not perfectly aligned.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from html import escape
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -45,6 +46,13 @@ def _row_to_case(row: CaseRow) -> Case:
         procedures=row.procedures,
         medications=row.medications,
     )
+
+
+async def is_known_period(session: AsyncSession, period: str) -> bool:
+    if period in ("latest", "all"):
+        return True
+    result = await session.execute(select(CaseRow.case_id).where(CaseRow.batch_id == period).limit(1))
+    return result.scalar_one_or_none() is not None
 
 
 async def _load_cases(session: AsyncSession, period: str) -> tuple[list[CaseRow], str | None]:
@@ -110,7 +118,7 @@ async def build_report(session: AsyncSession, period: str = "latest") -> dict:
 def render_cqi_html(report: dict) -> str:
     measure_names = {m.measure_id: m.name for m in MEASURE_REGISTRY}
     measure_rows = "".join(
-        f"<tr><td>{measure_names.get(measure_id, measure_id)}</td><td>{pct * 100:.1f}%</td></tr>"
+        f"<tr><td>{escape(measure_names.get(measure_id, measure_id))}</td><td>{pct * 100:.1f}%</td></tr>"
         for measure_id, pct in report["pass_rate_by_measure"].items()
     )
     b = report["benchmark_context"]
@@ -126,8 +134,8 @@ def render_cqi_html(report: dict) -> str:
   .disclaimer {{ margin-top: 24px; font-size: 11px; color: #475569; border-top: 1px solid #cbd5e1; padding-top: 8px; }}
 </style></head>
 <body>
-  <h1>CQI Summary Report — {report["report_id"]}</h1>
-  <p>Period: {report["period"]} (batch: {report["batch_id"] or "n/a"})</p>
+  <h1>CQI Summary Report — {escape(report["report_id"])}</h1>
+  <p>Period: {escape(report["period"])} (batch: {escape(report["batch_id"] or "n/a")})</p>
   <p>Cases scored: {report["case_count"]} across {report["measures_scored"]} measures.
      Flags requiring review: {report["flags_requiring_review"]}.</p>
   <table>
@@ -135,7 +143,7 @@ def render_cqi_html(report: dict) -> str:
     {measure_rows}
   </table>
   <h2>CARES National Benchmark Context</h2>
-  <p>Source: {b["source"]}</p>
+  <p>Source: {escape(b["source"])}</p>
   <ul>
     <li>Bystander CPR rate (all OHCA): {b["bystander_cpr_rate_all_ohca"] * 100:.1f}%</li>
     <li>Bystander CPR rate (witnessed OHCA): {b["bystander_cpr_rate_witnessed_ohca"] * 100:.1f}%</li>
@@ -144,7 +152,7 @@ def render_cqi_html(report: dict) -> str:
     <li>Survival with / without bystander CPR: {b["survival_with_bystander_cpr"] * 100:.1f}% /
         {b["survival_without_bystander_cpr"] * 100:.1f}%</li>
   </ul>
-  <p><em>{b["note"]}</em></p>
+  <p><em>{escape(b["note"])}</em></p>
   <div class="disclaimer">
     Independent concept PoC. Not affiliated with or endorsed by Stryker, the American Heart Association,
     NEMSIS, or CARES. Measure logic is this engineer's own reading of publicly published AHA Mission:

@@ -3,7 +3,7 @@ services:
     build:
       context: ./backend
     ports:
-      - "8061:8000"
+      - "127.0.0.1:8061:8000"
     volumes:
       - backend_data:/app/db_data
     environment:
@@ -25,7 +25,7 @@ services:
       args:
         VITE_API_BASE_URL: http://localhost:8061
     ports:
-      - "3005:3000"
+      - "127.0.0.1:3005:3000"
     environment:
       VITE_API_BASE_URL: http://localhost:8061
     depends_on:

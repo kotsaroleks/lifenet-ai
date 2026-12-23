@@ -50,7 +50,7 @@ try {
         Write-Host "    Agent 02 is up at $Agent02Url" -ForegroundColor Green
     }
 } catch {
-    Write-Host "    Agent 02 isn't reachable at $Agent02Url -- skipping live cross-agent check (this is fine; synthetic fallback covers it)" -ForegroundColor Yellow
+    Write-Host "    Agent 02 isn't reachable at $Agent02Url -- skipping live cross-agent check (this is fine; use a blank call_id for synthetic data)" -ForegroundColor Yellow
 }
 
 if ($liveCallId) {
@@ -61,10 +61,15 @@ if ($liveCallId) {
     Write-Host "     and POST /v1/claims/from-call/{that call_id} manually to see a real agent02_live claim.)"
 }
 
-Write-Host "==> Confirming a bogus call_id still gracefully falls back" -ForegroundColor Cyan
-$fallback = Invoke-RestMethod -Uri "$BackendUrl/v1/claims/from-call/call_does_not_exist_12345" -Method Post
-Write-Host "    source=$($fallback.pcr_source) (expected synthetic)" -ForegroundColor Green
-if ($fallback.pcr_source -ne "synthetic") { throw "Expected graceful fallback to synthetic for an unknown call_id" }
+Write-Host "==> Confirming a bogus call_id is rejected, not invented" -ForegroundColor Cyan
+try {
+    Invoke-RestMethod -Uri "$BackendUrl/v1/claims/from-call/call_does_not_exist_12345" -Method Post
+    throw "expected an error for an unknown call_id"
+} catch {
+    $code = $_.Exception.Response.StatusCode.value__
+    if ($code -notin 404, 502) { throw }
+    Write-Host "    confirmed: $code, no claim created" -ForegroundColor Green
+}
 
 Write-Host ""
 Write-Host "==> Manual verification steps:" -ForegroundColor Yellow

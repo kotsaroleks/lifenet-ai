@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import scoring_engine, session_engine
+from app import scenario_generator, scoring_engine, session_engine
 from app.db import get_session
 from app.models_db import ScenarioRow, SessionRow
 from app.schemas import DecideRequest, DecisionPointOut, FeedbackOut, SessionOut, StartSessionRequest
@@ -13,9 +13,9 @@ async def _session_row_to_out(scenario_row: ScenarioRow, row: SessionRow) -> Ses
     next_decision_point = None
     if row.status == "in_progress":
         raw_dp = scenario_row.decision_points[row.current_index]
-        next_decision_point = DecisionPointOut(
-            **{k: v for k, v in raw_dp.items() if k not in ("recommended_choice", "note")}
-        )
+        public = {k: v for k, v in raw_dp.items() if k not in ("recommended_choice", "note")}
+        public["options"] = scenario_generator.shuffled_options(raw_dp, row.session_id)
+        next_decision_point = DecisionPointOut(**public)
     return SessionOut(
         session_id=row.session_id,
         scenario_id=row.scenario_id,
@@ -57,6 +57,8 @@ async def post_decide(
         raise HTTPException(status_code=404, detail="Session not found")
     except session_engine.SessionAlreadyCompletedError:
         raise HTTPException(status_code=409, detail="Session already completed")
+    except session_engine.DuplicateDecisionError:
+        raise HTTPException(status_code=409, detail="Decision already recorded")
     except (session_engine.OutOfOrderDecisionError, session_engine.InvalidChoiceError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

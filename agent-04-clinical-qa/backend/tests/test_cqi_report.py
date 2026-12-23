@@ -99,3 +99,21 @@ def test_render_pdf_produces_valid_pdf_bytes():
     pdf_bytes = render_pdf(html)
     assert pdf_bytes[:5] == b"%PDF-"
     assert len(pdf_bytes) > 500
+
+
+def test_render_pdf_never_loads_local_files(tmp_path):
+    from app.pdf_export import render_pdf
+
+    secret = tmp_path / "secret.txt"
+    secret.write_text("top secret")
+    html = f'<html><body><a rel="attachment" href="{secret.as_uri()}">x</a></body></html>'
+
+    assert b"/EmbeddedFile" not in render_pdf(html)
+
+
+async def test_render_cqi_html_escapes_report_values(db_session):
+    report = await cqi_report.build_report(db_session, period='<a rel="attachment">')
+
+    html = cqi_report.render_cqi_html(report)
+    assert "<a rel=" not in html
+    assert "&lt;a rel=&quot;attachment&quot;&gt;" in html

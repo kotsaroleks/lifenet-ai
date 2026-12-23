@@ -12,17 +12,11 @@ export function ClaimReviewActions({ claim, onApprove, onHold }: Props) {
   const [showHoldNotes, setShowHoldNotes] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const isTerminal = claim.status !== "ready_for_review";
-
-  if (isTerminal) {
+  if (claim.status === "approved") {
     return (
       <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
-        <div
-          className={`text-sm font-semibold ${
-            claim.status === "approved" ? "text-emerald-400" : "text-amber-400"
-          }`}
-        >
-          {claim.status === "approved" ? "Approved" : "Needs Documentation"}
+        <div className="text-sm font-semibold text-emerald-400">
+          Approved
           {claim.reviewed_at && ` — ${new Date(claim.reviewed_at).toLocaleString()}`}
         </div>
         {claim.review_notes && <p className="mt-1 text-sm text-slate-300">{claim.review_notes}</p>}
@@ -52,6 +46,9 @@ export function ClaimReviewActions({ claim, onApprove, onHold }: Props) {
   return (
     <div className="space-y-3 rounded-lg border border-slate-800 bg-slate-900 p-4">
       <h2 className="text-sm font-semibold text-slate-200">Claim Review</h2>
+      {claim.status === "needs_documentation" && (
+        <p className="text-sm text-amber-400">Needs Documentation{claim.review_notes && `: ${claim.review_notes}`}</p>
+      )}
       {showHoldNotes && (
         <textarea
           value={notes}

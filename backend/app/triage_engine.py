@@ -13,6 +13,8 @@ alert was drafted.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
+from collections import deque
 from dataclasses import dataclass, field
 
 from app.config import settings
@@ -37,17 +39,26 @@ class Beat:
 
 
 def detect_beats(timestamps_s: list[float], samples_mv: list[float]) -> list[Beat]:
-    """Simple real-time-friendly R-peak detector with a refractory period."""
+    """Simple real-time-friendly R-peak detector with a refractory period.
+
+    One pass: `window` holds the indices that can still be the running maximum,
+    largest first. Timestamps must be ascending.
+    """
     beats: list[Beat] = []
     last_peak_time: float | None = None
+    window: deque[int] = deque()
 
-    for i in range(1, len(samples_mv) - 1):
+    for i in range(len(samples_mv) - 1):
+        while window and samples_mv[window[-1]] <= samples_mv[i]:
+            window.pop()
+        window.append(i)
         t = timestamps_s[i]
-        window_start = t - _RUNNING_MAX_WINDOW_S
-        running_max = max(
-            (samples_mv[j] for j in range(len(samples_mv)) if window_start <= timestamps_s[j] <= t),
-            default=samples_mv[i],
-        )
+        while timestamps_s[window[0]] < t - _RUNNING_MAX_WINDOW_S:
+            window.popleft()
+        if i == 0:
+            continue
+
+        running_max = samples_mv[window[0]]
         if running_max <= 0:
             continue
 
@@ -69,11 +80,7 @@ def _mean_in_window(
 ) -> float | None:
     window_start = center_t + start_offset_s
     window_end = center_t + end_offset_s
-    values = [
-        samples_mv[i]
-        for i in range(len(samples_mv))
-        if window_start <= timestamps_s[i] <= window_end
-    ]
+    values = samples_mv[bisect_left(timestamps_s, window_start) : bisect_right(timestamps_s, window_end)]
     if not values:
         return None
     return sum(values) / len(values)

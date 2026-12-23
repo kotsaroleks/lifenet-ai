@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import random
 import uuid
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
@@ -16,6 +18,8 @@ from app.schemas import EcgSource, StreamFrame, VitalsPayload
 from app.triage_engine import Beat, can_evaluate, classify, detect_beats, extract_features
 from app.vitals_generator import VitalsGenerator
 
+logger = logging.getLogger(__name__)
+
 FRAME_DT = settings.frame_interval_ms / 1000.0
 
 _UNIT_IDS = ["M12", "M17", "M23", "M31", "R8"]
@@ -27,6 +31,14 @@ _CHIEF_COMPLAINT_TEMPLATES = {
     "Neither": "minor laceration, stable, ambulatory prior to transport",
     "Stroke": "sudden facial droop, left-sided weakness, slurred speech, onset ~{onset} min ago",
 }
+
+
+async def _mark_stopped(run_id: str) -> None:
+    async with async_session_factory() as session:
+        row = await session.get(RunRow, run_id)
+        if row is not None:
+            row.status = "stopped"
+            await session.commit()
 
 
 def _build_patient_context(scenario: str, rng: random.Random) -> dict:
@@ -72,6 +84,14 @@ class RunState:
     samples: list[float] = field(default_factory=list)
 
 
+MAX_ACTIVE_RUNS = 10
+MAX_FINISHED_RUNS = 50  # kept in memory for their last vitals; the database keeps all
+
+
+class TooManyRunsError(Exception):
+    pass
+
+
 class RunManager:
     def __init__(self) -> None:
         self._runs: dict[str, RunState] = {}
@@ -79,7 +99,23 @@ class RunManager:
     def get_run(self, run_id: str) -> RunState | None:
         return self._runs.get(run_id)
 
+    def active_run_ids(self) -> list[str]:
+        return [run_id for run_id, state in self._runs.items() if state.status == "running"]
+
+    def forget(self, run_id: str) -> None:
+        state = self._runs.pop(run_id, None)
+        if state is not None and state.task is not None:
+            state.task.get_loop().call_soon_threadsafe(state.task.cancel)
+
+    def _evict_finished(self) -> None:
+        finished = [run_id for run_id, state in self._runs.items() if state.status != "running"]
+        for run_id in finished[: max(0, len(finished) - MAX_FINISHED_RUNS)]:
+            del self._runs[run_id]
+
     async def start_run(self, scenario: str) -> RunState:
+        if len(self.active_run_ids()) >= MAX_ACTIVE_RUNS:
+            raise TooManyRunsError()
+        self._evict_finished()
         run_id = f"run_{uuid.uuid4().hex[:8]}"
         rng = random.Random()
         unit_id = rng.choice(_UNIT_IDS)
@@ -155,6 +191,8 @@ class RunManager:
     async def _stream_run(self, state: RunState) -> None:
         elapsed = 0.0
         frame_index = 0
+        loop = asyncio.get_running_loop()
+        next_frame_at = loop.time()
         try:
             while elapsed < settings.max_run_duration_s:
                 state.latest_vitals = state.vitals.step(FRAME_DT)
@@ -170,9 +208,9 @@ class RunManager:
                     state.samples.append(value)
 
                 cutoff = elapsed - (settings.triage_window_s + 1.0)
-                while state.timestamps and state.timestamps[0] < cutoff:
-                    state.timestamps.pop(0)
-                    state.samples.pop(0)
+                expired = bisect_left(state.timestamps, cutoff)
+                del state.timestamps[:expired]
+                del state.samples[:expired]
 
                 message = StreamFrame(
                     run_id=state.run_id,
@@ -190,9 +228,14 @@ class RunManager:
 
                 frame_index += 1
                 elapsed += FRAME_DT
-                await asyncio.sleep(FRAME_DT)
+                # Sleep until the next frame is due, so analysis time does not slow the stream.
+                next_frame_at += FRAME_DT
+                await asyncio.sleep(max(0.0, next_frame_at - loop.time()))
+        except Exception:
+            logger.exception("run %s stopped on an error", state.run_id)
         finally:
             state.status = "stopped"
+            await _mark_stopped(state.run_id)
 
 
 run_manager = RunManager()

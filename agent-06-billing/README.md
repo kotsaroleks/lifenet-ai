@@ -37,7 +37,8 @@ Compose stack.
   makes a best-effort real HTTP call to **Agent 02's live backend** (`GET
   /v1/calls/{call_id}/pcr-draft`) when a real, cleared call_id is supplied — mirroring Agent
   02→Agent 01's cross-agent integration pattern exactly. Whichever source produced a given claim
-  is always shown in the UI. **Neither data source has a real mileage field** — Agent 02's real
+  is always shown in the UI. A named call_id that is unknown, not cleared or unreachable is an
+  error, never synthetic data; repeating a call_id returns the existing claim. **Neither data source has a real mileage field** — Agent 02's real
   NEMSIS subset genuinely doesn't capture it — so mileage is always synthesized and labeled
   `mileage_source: "estimated"`, never presented as real documentation.
 - **The "claim" is a claim-ready summary, not a real X12 837 file** — generating a valid 837 is a
@@ -53,8 +54,8 @@ submission, 835 remittance reconciliation).
 ## Architecture
 
 ```
-[Closed PCR] either a real cleared call fetched live from Agent 02 (best-effort, falls back
-  gracefully), or a standalone synthetic NEMSIS-shaped generator
+[Closed PCR] either a real cleared call fetched live from Agent 02 (404/409/502 if it cannot
+  be), or, only for "new"/blank, a standalone synthetic NEMSIS-shaped generator
       -> [HCPCS Mapper] pure decision tree: eDisposition.18 + eProcedures.03 + eMedications.*
          -> transport-level HCPCS code (A0426-A0429/A0433/A0434) + synthesized mileage (A0425)
       -> [Fee Schedule] real CY2026 CMS Colorado-locality rates -> priced line items
@@ -71,9 +72,13 @@ One FastAPI backend (SQLite, no Postgres) + one React/Vite frontend, in this dir
 docker compose up --build
 ```
 
+Backend containers run as uid 10001. A data volume created before that change is owned by root and
+has to be handed over once: `docker compose run --rm --no-deps --user root backend chown -R app <data dir>`
+(the data dir is the `volumes:` target in `docker-compose.yml`).
+
 - Backend: http://localhost:8061
-- Frontend (dev mode, hot reload): http://localhost:5178
-- Frontend (demo/prod build, no override file): `docker compose -f docker-compose.yml up --build` → http://localhost:3005
+- Frontend (dev mode, hot reload): http://localhost:5178 (`docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build`)
+- Frontend (demo/prod build): `docker compose up --build` → http://localhost:3005
 
 > **Always pass `--build` when switching between dev and prod compose invocations**, and leave the
 > stack running in **prod mode** for the landing page's links to work — a stack left in dev-override
@@ -89,9 +94,10 @@ labeled in the UI.
 ```
 GET  /v1/health
 POST /v1/claims/from-call/{call_id}   -> "new" (or blank) generates a synthetic claim; any other
-                                          value attempts a live Agent 02 fetch first
+                                          value fetches it from Agent 02: 404 unknown, 409 not
+                                          cleared, 502 unreachable. One claim per call_id
 GET  /v1/claims/{claim_id}            -> 404 if missing
-POST /v1/claims/{claim_id}/review     { action: "approve"|"hold", notes } -> 404 if missing
+POST /v1/claims/{claim_id}/review     { action: "approve"|"hold", notes } -> 404 if missing, 409 once approved
 GET  /v1/fee-schedule/{hcpcs_code}    -> 404 if unknown code
 ```
 
@@ -114,7 +120,7 @@ GET  /v1/fee-schedule/{hcpcs_code}    -> 404 if unknown code
 docker compose exec backend pytest -q
 ```
 
-65 tests across fee-schedule loading (asserting exact real dollar amounts), the synthetic PCR
+Tests cover fee-schedule loading (asserting exact real dollar amounts), the synthetic PCR
 generator, the HCPCS mapping decision tree, the dual-source PCR client (fully mocked, zero real
 network dependency), the denial-risk rule registry, claim assembly/persistence, and a full API
 smoke suite.
@@ -125,6 +131,9 @@ smoke suite.
   dispatch/organizational fact (a volunteer BLS unit met by a separate paramedic intercept unit)
   that neither Agent 02's real NEMSIS subset nor a plausible single-call synthetic PCR can
   represent — a biller would apply this code manually.
+- Level of service follows CMS Benefit Policy Manual ch. 10, 30.1.1 only partly: there is no
+  dispatch data, so an ALS assessment never raises the level, and which routes count as ALS
+  (IV, IO, IM) is an assumption, since scope of practice is set by each state.
 - Mileage is always a synthesized estimate, never a real documented run-sheet figure, for either
   data source.
 - Fee-schedule pricing uses one representative Colorado locality — real agencies bill their own

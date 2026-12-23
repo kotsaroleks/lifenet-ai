@@ -18,7 +18,10 @@ def _row_to_out(row: ScenarioRow) -> ScenarioOut:
         case_type=row.case_type,
         case_mix_weight_source=row.case_mix_weight_source,
         presentation=row.presentation,
-        decision_points=scenario_generator.public_decision_points(row.decision_points),
+        decision_points=[
+            {**dp, "options": scenario_generator.shuffled_options(dp, row.scenario_id)}
+            for dp in scenario_generator.public_decision_points(row.decision_points)
+        ],
     )
 
 

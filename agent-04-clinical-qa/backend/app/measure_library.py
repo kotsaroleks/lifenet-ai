@@ -51,18 +51,17 @@ def _parse(iso: str) -> datetime:
     return datetime.fromisoformat(iso.replace("Z", "+00:00"))
 
 
-def _elapsed_minutes(case: Case, start_key: str, end_key: str) -> float | None:
-    if start_key not in case.times or end_key not in case.times:
-        return None
-    delta = _parse(case.times[end_key]) - _parse(case.times[start_key])
-    return delta.total_seconds() / 60.0
-
-
 def _elapsed_seconds(case: Case, start_key: str, end_key: str) -> float | None:
+    """None when the interval cannot be measured, including when it runs backwards."""
     if start_key not in case.times or end_key not in case.times:
         return None
-    delta = _parse(case.times[end_key]) - _parse(case.times[start_key])
-    return delta.total_seconds()
+    seconds = (_parse(case.times[end_key]) - _parse(case.times[start_key])).total_seconds()
+    return seconds if seconds >= 0 else None
+
+
+def _elapsed_minutes(case: Case, start_key: str, end_key: str) -> float | None:
+    seconds = _elapsed_seconds(case, start_key, end_key)
+    return None if seconds is None else seconds / 60.0
 
 
 # --- Measure 1: First Medical Contact -> 12-Lead ECG <= 10 min (STEMI) -------

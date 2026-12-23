@@ -22,7 +22,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (!res.ok) {
-    throw new Error(`${init?.method ?? "GET"} ${path} failed: ${res.status}`);
+    const body = await res.json().catch(() => null);
+    throw new Error(body?.detail ?? `${init?.method ?? "GET"} ${path} failed: ${res.status}`);
   }
   return res.json() as Promise<T>;
 }

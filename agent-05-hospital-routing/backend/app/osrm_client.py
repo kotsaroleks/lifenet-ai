@@ -13,6 +13,8 @@ calling Agent 01.
 
 from __future__ import annotations
 
+import asyncio
+import time
 from dataclasses import dataclass
 from typing import Literal
 
@@ -38,7 +40,23 @@ def _haversine_fallback(origin: LatLon, dest: LatLon) -> RouteResult:
     )
 
 
+# The public server's 1 req/sec cap applies to this whole process, not to one
+# recommend call, so the spacing lives here.
+_rate_lock = asyncio.Lock()
+_last_request = 0.0
+
+
+async def _wait_for_slot() -> None:
+    global _last_request
+    async with _rate_lock:
+        delay = _last_request + settings.osrm_min_interval_s - time.monotonic()
+        if delay > 0:
+            await asyncio.sleep(delay)
+        _last_request = time.monotonic()
+
+
 async def get_drive_time(origin: LatLon, dest: LatLon) -> RouteResult:
+    await _wait_for_slot()
     try:
         async with httpx.AsyncClient(timeout=settings.osrm_timeout_s) as client:
             url = f"{settings.osrm_base_url}/route/v1/driving/{origin.lon},{origin.lat};{dest.lon},{dest.lat}"

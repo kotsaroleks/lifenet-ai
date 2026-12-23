@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 ReviewStatus = Literal["pending", "justified", "deviation_confirmed"]
 Severity = Literal["review_recommended", "urgent_review"]
 
 
 class GenerateBatchRequest(BaseModel):
-    batch_size: int = 200
+    batch_size: int = Field(200, ge=1, le=5000)
 
 
 class GenerateBatchResponse(BaseModel):
@@ -30,10 +30,24 @@ class CaseImportItem(BaseModel):
     procedures: list[str] = []
     medications: list[dict[str, Any]] = []
 
+    @field_validator("times")
+    @classmethod
+    def times_are_iso_8601(cls, times: dict[str, str]) -> dict[str, str]:
+        """Stored with an offset, taken as UTC when none is given, so that any
+        two of them can be subtracted."""
+        normalized = {}
+        for key, value in times.items():
+            try:
+                moment = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            except ValueError:
+                raise ValueError(f"times.{key} is not an ISO 8601 date/time")
+            normalized[key] = (moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)).isoformat()
+        return normalized
+
 
 class ImportCasesRequest(BaseModel):
     batch_id: str | None = None
-    cases: list[CaseImportItem]
+    cases: list[CaseImportItem] = Field(max_length=5000)
 
 
 class MeasureResultSchema(BaseModel):
@@ -80,3 +94,9 @@ class CqiReportResponse(BaseModel):
     pass_rate_by_measure: dict[str, float]
     flags_requiring_review: int
     benchmark_context: dict[str, Any]
+
+
+class FlagReviewRecord(BaseModel):
+    status: ReviewStatus
+    notes: str | None
+    reviewed_at: datetime

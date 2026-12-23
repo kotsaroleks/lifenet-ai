@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     battery_rul_ticket_days: float = 14.0
     self_test_ticket_threshold: float = 0.7
     self_test_fail_threshold: float = 0.5
+    ticket_snooze_hours: float = 24.0
 
     @property
     def cors_origin_list(self) -> list[str]:

@@ -57,8 +57,8 @@ live-streaming component the way Agent 01 did.
 **Cross-agent integration**: best-effort, non-blocking. When you pass a `vitals_timeline_ref`
 that matches a real Agent 01 `run_id`, this backend tries `GET http://host.docker.internal:8010/v1/runs/{run_id}`
 (1.5s timeout) to pull live vitals for the draft. If Agent 01 isn't running, the run_id doesn't
-exist, or the call times out, it falls back instantly to a scenario-default vitals baseline and
-stores the ref as an opaque string — this agent works standalone whether or not Agent 01 is up.
+exist, or the call times out, the draft is made at once with every `eVitals.*` field left empty
+(`vitals_source: reference_only`) and the ref is kept as an opaque string — this agent works standalone whether or not Agent 01 is up.
 
 ## Running it
 
@@ -66,9 +66,13 @@ stores the ref as an opaque string — this agent works standalone whether or no
 docker compose up --build
 ```
 
+Backend containers run as uid 10001. A data volume created before that change is owned by root and
+has to be handed over once: `docker compose run --rm --no-deps --user root backend chown -R app <data dir>`
+(the data dir is the `volumes:` target in `docker-compose.yml`).
+
 - Backend: http://localhost:8021
-- Frontend (dev mode, hot reload): http://localhost:5174
-- Frontend (demo/prod build, no override file): `docker compose -f docker-compose.yml up --build` → http://localhost:3001
+- Frontend (dev mode, hot reload): http://localhost:5174 (`docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build`)
+- Frontend (demo/prod build): `docker compose up --build` → http://localhost:3001
 
 (Ports 8020/3000/5173/8010 were already taken by Agent 01 and other local Docker projects on
 this machine — see `.env.example` for the full port rationale.)

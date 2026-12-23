@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.patient_fixtures import PatientFixture
 
@@ -65,7 +65,7 @@ class RenderedTranscript:
 
 
 def _build_call_metadata(rng: random.Random, med_offset_min: int) -> tuple[CallMetadata, datetime]:
-    base = datetime(2026, 7, 19, rng.randint(6, 22), rng.randint(0, 59))
+    base = datetime(2026, 7, 19, rng.randint(6, 22), rng.randint(0, 59), tzinfo=timezone.utc)
     en_route = base + timedelta(minutes=rng.randint(1, 3))
     arrived_scene = en_route + timedelta(minutes=rng.randint(4, 9))
     med_time = arrived_scene + timedelta(minutes=med_offset_min)

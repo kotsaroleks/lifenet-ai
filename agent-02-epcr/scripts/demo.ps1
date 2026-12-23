@@ -51,8 +51,10 @@ try {
 Write-Host "==> Filling in every missing required field" -ForegroundColor Cyan
 foreach ($missingEntry in $draft.completeness.missing) {
     $elementId = ($missingEntry -split " ")[0]
+    $datatype = ($draft.nemsis_element_meta | Where-Object element_id -eq $elementId).datatype
+    $value = if ($datatype -eq "number") { 1 } else { "documented" }
     Invoke-RestMethod -Uri "$BackendUrl/v1/calls/$callId/pcr-draft/field" -Method Post `
-        -ContentType "application/json" -Body (@{ element_id = $elementId; value = "documented" } | ConvertTo-Json) | Out-Null
+        -ContentType "application/json" -Body (@{ element_id = $elementId; value = $value } | ConvertTo-Json) | Out-Null
     Write-Host "    filled $elementId"
 }
 

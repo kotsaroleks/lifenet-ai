@@ -7,7 +7,6 @@ constants precisely so they're auditable and easy to challenge.
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass
 from typing import Literal
 
@@ -102,9 +101,26 @@ def _capacity_phrase(candidate: Candidate, *, positive: bool) -> str | None:
     return None
 
 
+class NoEligibleHospitalError(Exception):
+    pass
+
+
+_MISSING_CAPABILITY = {"stroke": "stroke center designation", "STEMI": "a cath lab", "trauma": "trauma center designation"}
+
+
 def build_explain(nearest: Candidate, recommended: Candidate, condition: SuspectedCondition) -> str:
+    if recommended.capability_sub_score <= 0.0:
+        return (
+            f"No facility in this network has {_MISSING_CAPABILITY[condition]}. "
+            f"{recommended.name} ranks first among the nearest emergency departments."
+        )
     if nearest.facility_id == recommended.facility_id:
-        return f"{recommended.name} is both the nearest option and the best-equipped for this presentation."
+        if recommended.capability_sub_score >= 1.0:
+            return f"{recommended.name} is both the nearest option and the best-equipped for this presentation."
+        return (
+            f"{recommended.name} is both the nearest option and the top-ranked one; "
+            f"it {_gap_phrase(condition, recommended)}."
+        )
 
     nearest_gap = _gap_phrase(condition, nearest)
     nearest_capacity = _capacity_phrase(nearest, positive=False)
@@ -118,7 +134,8 @@ def build_explain(nearest: Candidate, recommended: Candidate, condition: Suspect
     recommended_capacity = _capacity_phrase(recommended, positive=True)
     recommended_clause = f"Recommended facility is {time_delta} minutes further but {recommended_strength}"
     if recommended_capacity:
-        recommended_clause += f" with {recommended_capacity}"
+        joiner = "and" if recommended_capacity.startswith("is ") else "with"
+        recommended_clause += f" {joiner} {recommended_capacity}"
     recommended_clause += "."
 
     return f"{nearest_clause} {recommended_clause}"
@@ -132,17 +149,20 @@ async def recommend(
 ) -> dict:
     """hospitals: list of dicts with facility_id/name/lat/lon/capabilities/ed_occupancy_pct."""
     eligible = [h for h in hospitals if is_candidate(h)]
-    prefiltered = nearest_candidates(current_location, eligible, cap=candidate_cap)
+    if not eligible:
+        raise NoEligibleHospitalError()
+    # Capability is a gate applied before the list is cut to size. The nearest
+    # hospital is kept for comparison even when it fails the gate.
+    capable = [h for h in eligible if capability_match(suspected_condition, h["capabilities"]).sub_score > 0]
+    prefiltered = nearest_candidates(current_location, capable or eligible, cap=candidate_cap)
+    closest = nearest_candidates(current_location, eligible, cap=1)[0]
+    if closest not in prefiltered:
+        prefiltered.append(closest)
 
     candidates = []
-    for i, h in enumerate(prefiltered):
-        if i > 0:
-            # OSRM's public demo server caps usage at <=1 req/sec -- space
-            # sequential calls so more than just the first candidate gets a
-            # real route instead of falling back to the haversine estimate.
-            await asyncio.sleep(settings.osrm_min_interval_s)
+    for h in prefiltered:
         candidates.append(await _score_hospital(current_location, h, suspected_condition))
-    candidates.sort(key=lambda c: c.score, reverse=True)
+    candidates.sort(key=lambda c: (c.capability_sub_score > 0, c.score), reverse=True)
     for i, c in enumerate(candidates, start=1):
         c.rank = i
 

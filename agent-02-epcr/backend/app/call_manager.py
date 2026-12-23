@@ -5,6 +5,7 @@ PoC is pure request/response, not a live stream).
 
 from __future__ import annotations
 
+import math
 import random
 import uuid
 from datetime import datetime, timezone
@@ -14,8 +15,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.completeness import compute_completeness
-from app.models_db import CallRow, PcrDraftRow
-from app.nemsis_elements import NEMSIS_ELEMENTS
+from app.models_db import CallRow, PcrDraftRevisionRow, PcrDraftRow
+from app.nemsis_elements import NEMSIS_ELEMENTS, get_element
 from app.patient_fixtures import get_fixture
 from app.pcr_engine import draft_pcr
 from app.schemas import CompletenessReport, NemsisElementMeta, PcrDraftResponse, SpanModel
@@ -31,8 +32,6 @@ _DEFAULT_PATIENT_BY_TEMPLATE = {
     "stroke": "synthea_pt_006102",
 }
 
-_DEFAULT_VITALS_REFS = ["run_2b7a1c", "run_9f3d21", "run_5b8e40"]
-
 _ELEMENT_META = [
     NemsisElementMeta(
         element_id=e.element_id, section=e.section, label=e.label, required=e.required, datatype=e.datatype
@@ -42,6 +41,14 @@ _ELEMENT_META = [
 
 
 class CallNotFoundError(Exception):
+    pass
+
+
+class CallClosedError(Exception):
+    pass
+
+
+class InvalidFieldError(Exception):
     pass
 
 
@@ -69,6 +76,39 @@ async def _get_call_row(session: AsyncSession, call_id: str) -> CallRow:
     return row
 
 
+async def _get_open_call_row(session: AsyncSession, call_id: str) -> CallRow:
+    row = await _get_call_row(session, call_id)
+    if row.status == "cleared":
+        raise CallClosedError(call_id)
+    return row
+
+
+def _keep_revision(session: AsyncSession, draft_row: PcrDraftRow) -> None:
+    session.add(
+        PcrDraftRevisionRow(
+            call_id=draft_row.call_id,
+            nemsis_elements=dict(draft_row.nemsis_elements),
+            narrative_draft=draft_row.narrative_draft,
+            replaced_at=datetime.now(timezone.utc),
+        )
+    )
+
+
+def _coerce_value(element_id: str, value: Any) -> Any:
+    element = get_element(element_id)
+    if element is None:
+        raise InvalidFieldError(f"unknown element_id: {element_id}")
+    if element.datatype != "number" or value is None or value == "":
+        return value
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise InvalidFieldError(f"{element_id} expects a number")
+    if not math.isfinite(number):
+        raise InvalidFieldError(f"{element_id} expects a number")
+    return int(number) if number.is_integer() else number
+
+
 async def _get_draft_row(session: AsyncSession, call_id: str) -> PcrDraftRow:
     result = await session.execute(select(PcrDraftRow).where(PcrDraftRow.call_id == call_id))
     row = result.scalar_one_or_none()
@@ -81,12 +121,13 @@ async def _draft_and_persist(session: AsyncSession, call_row: CallRow, transcrip
     fixture = get_fixture(call_row.patient_ref)
     parsed = parse_transcript(transcript)
 
-    vitals_snapshot = await fetch_vitals_snapshot(call_row.vitals_timeline_ref)
+    vitals_snapshot = (
+        await fetch_vitals_snapshot(call_row.vitals_timeline_ref) if call_row.vitals_timeline_ref else None
+    )
     elements, narrative = draft_pcr(
         parsed=parsed,
         fixture=fixture,
         call_metadata=call_row.call_metadata,
-        scenario_template=call_row.scenario_template,
         vitals_timeline_ref=call_row.vitals_timeline_ref,
         vitals_snapshot=vitals_snapshot,
     )
@@ -99,6 +140,8 @@ async def _draft_and_persist(session: AsyncSession, call_row: CallRow, transcrip
     if draft_row is None:
         draft_row = PcrDraftRow(pcr_draft_id=_new_draft_id(), call_id=call_row.call_id)
         session.add(draft_row)
+    else:
+        _keep_revision(session, draft_row)
 
     draft_row.nemsis_elements = elements
     draft_row.narrative_draft = narrative
@@ -124,7 +167,6 @@ async def start_call(
     if fixture is None:
         raise UnknownPatientError(resolved_patient_ref)
 
-    resolved_vitals_ref = vitals_timeline_ref or rng.choice(_DEFAULT_VITALS_REFS)
     rendered = render_transcript(scenario_template, fixture, rng=rng)
 
     call_row = CallRow(
@@ -132,7 +174,7 @@ async def start_call(
         scenario_template=scenario_template,
         patient_ref=resolved_patient_ref,
         unit_id=rendered.unit_id,
-        vitals_timeline_ref=resolved_vitals_ref,
+        vitals_timeline_ref=vitals_timeline_ref or "",
         transcript=rendered.text,
         spans=[],
         call_metadata=rendered.call_metadata.as_dict(),
@@ -147,7 +189,7 @@ async def start_call(
 
 
 async def submit_transcript(session: AsyncSession, call_id: str, transcript: str) -> tuple[CallRow, PcrDraftRow]:
-    call_row = await _get_call_row(session, call_id)
+    call_row = await _get_open_call_row(session, call_id)
     draft_row = await _draft_and_persist(session, call_row, transcript)
     return call_row, draft_row
 
@@ -159,9 +201,11 @@ async def get_draft(session: AsyncSession, call_id: str) -> tuple[CallRow, PcrDr
 
 
 async def edit_field(session: AsyncSession, call_id: str, element_id: str, value: Any) -> tuple[CallRow, PcrDraftRow]:
-    call_row = await _get_call_row(session, call_id)
+    call_row = await _get_open_call_row(session, call_id)
     draft_row = await _get_draft_row(session, call_id)
 
+    value = _coerce_value(element_id, value)
+    _keep_revision(session, draft_row)
     elements = dict(draft_row.nemsis_elements)
     elements[element_id] = value
     draft_row.nemsis_elements = elements
@@ -181,6 +225,8 @@ async def clear_call(session: AsyncSession, call_id: str) -> tuple[CallRow, dict
     call_row = await _get_call_row(session, call_id)
     draft_row = await _get_draft_row(session, call_id)
     completeness = completeness_for(call_row, draft_row)
+    if call_row.status == "cleared":
+        return call_row, completeness
 
     if completeness["populated"] == completeness["required_total"]:
         call_row.status = "cleared"

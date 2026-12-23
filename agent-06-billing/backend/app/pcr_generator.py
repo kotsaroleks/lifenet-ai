@@ -64,7 +64,7 @@ def _new_synthetic_call_id(rng: random.Random) -> str:
 def _build_elements(archetype: Archetype, rng: random.Random) -> dict:
     is_emergent = archetype in ("bls_emergent", "als1_emergent", "als2", "sct")
     has_ecg = archetype in ("als1_emergent", "als1_nonemergent", "als2", "sct")
-    med_count = {"bls_nonemergent": 0, "bls_emergent": 0, "als1_nonemergent": 1, "als1_emergent": 1, "als2": 2, "sct": 2}[
+    med_count = {"bls_nonemergent": 0, "bls_emergent": 0, "als1_nonemergent": 1, "als1_emergent": 1, "als2": 3, "sct": 2}[
         archetype
     ]
     is_sct = archetype == "sct"
@@ -87,9 +87,10 @@ def _build_elements(archetype: Archetype, rng: random.Random) -> dict:
     }
 
     if med_count > 0:
-        elements["eMedications.03"] = "Aspirin"
-        elements["eMedications.04"] = "Oral"
-        elements["eMedications.05"] = "324 mg"
+        iv = med_count >= 2
+        elements["eMedications.03"] = "Fentanyl" if iv else "Aspirin"
+        elements["eMedications.04"] = "IV" if iv else "PO"
+        elements["eMedications.05"] = "50 mcg" if iv else "324 mg"
         elements["eMedications.06"] = "mg"
     else:
         for eid in ("eMedications.03", "eMedications.04", "eMedications.05", "eMedications.06"):

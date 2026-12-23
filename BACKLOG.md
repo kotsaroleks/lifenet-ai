@@ -18,5 +18,5 @@ Open topics for the PoC series (Agents 01–08). Status as of 2026-12-23.
 - [ ] Re-capture screenshots / refresh the decks and docs if the UI changes.
 
 ## Housekeeping
-- [ ] Always run compose with `-f docker-compose.yml` for prod mode (the dev override breaks prod frontends); consider renaming the override to `docker-compose.dev.yml`.
+- [x] The dev override is now `docker-compose.dev.yml`, so a plain `docker compose up` runs prod mode.
 - [ ] Agent 01 compose project name changed to `lifenetai`; remove old stopped `agent-01-poc-*` containers.

@@ -62,9 +62,13 @@ own `docker-compose.yml`. Pure REST, no WebSocket — same pattern as Agents 02/
 docker compose up --build
 ```
 
+Backend containers run as uid 10001. A data volume created before that change is owned by root and
+has to be handed over once: `docker compose run --rm --no-deps --user root backend chown -R app <data dir>`
+(the data dir is the `volumes:` target in `docker-compose.yml`).
+
 - Backend: http://localhost:8041
-- Frontend (dev mode, hot reload): http://localhost:5176
-- Frontend (demo/prod build, no override file): `docker compose -f docker-compose.yml up --build` → http://localhost:3003
+- Frontend (dev mode, hot reload): http://localhost:5176 (`docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build`)
+- Frontend (demo/prod build): `docker compose up --build` → http://localhost:3003
 
 > **Always pass `--build` when switching between dev and prod compose invocations.** Reusing an
 > un-rebuilt image tag serves a stale build stage (the dev override targets an intermediate

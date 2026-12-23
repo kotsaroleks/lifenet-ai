@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import cqi_report
@@ -14,6 +14,9 @@ router = APIRouter()
 async def get_cqi_report(
     period: str = "latest", format: str = "json", session: AsyncSession = Depends(get_session)
 ):
+    if not await cqi_report.is_known_period(session, period):
+        raise HTTPException(status_code=404, detail="Unknown report period")
+
     report = await cqi_report.build_report(session, period=period)
 
     if format == "pdf":

@@ -8,13 +8,31 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import denial_risk_engine, fee_schedule, hcpcs_mapper, pcr_source
-from app.models_db import ClaimRow
+from app.models_db import ClaimReviewRow, ClaimRow
+
+
+class ClaimFinalError(Exception):
+    pass
+
+
+async def _live_claim_for(session: AsyncSession, call_id: str) -> ClaimRow | None:
+    result = await session.execute(
+        select(ClaimRow).where(ClaimRow.call_id == call_id, ClaimRow.pcr_source == "agent02_live").limit(1)
+    )
+    return result.scalar_one_or_none()
 
 
 async def assemble_claim(session: AsyncSession, requested_call_id: str | None) -> ClaimRow:
+    call_id = pcr_source.explicit_call_id(requested_call_id)
+    if call_id is not None:
+        existing = await _live_claim_for(session, call_id)
+        if existing is not None:
+            return existing
+
     pcr = await pcr_source.get_pcr(requested_call_id)
     extracted_items = hcpcs_mapper.extract_line_items(pcr.nemsis_elements, pcr.call_id)
 
@@ -50,7 +68,15 @@ async def assemble_claim(session: AsyncSession, requested_call_id: str | None) -
         status="ready_for_review",
     )
     session.add(row)
-    await session.commit()
+    try:
+        await session.commit()
+    except IntegrityError:
+        # A concurrent request claimed this call first.
+        await session.rollback()
+        existing = await _live_claim_for(session, pcr.call_id)
+        if existing is None:
+            raise
+        return existing
     return row
 
 
@@ -63,8 +89,11 @@ async def review_claim(session: AsyncSession, claim_id: str, action: str, notes:
     row = await get_claim(session, claim_id)
     if row is None:
         return None
+    if row.status == "approved":
+        raise ClaimFinalError(claim_id)
     row.status = "approved" if action == "approve" else "needs_documentation"
     row.review_notes = notes
     row.reviewed_at = datetime.now(timezone.utc)
+    session.add(ClaimReviewRow(claim_id=claim_id, action=action, notes=notes, reviewed_at=row.reviewed_at))
     await session.commit()
     return row

@@ -82,9 +82,13 @@ background work is either per-run/bounded or tick-driven by an HTTP POST).
 docker compose up --build
 ```
 
+Backend containers run as uid 10001. A data volume created before that change is owned by root and
+has to be handed over once: `docker compose run --rm --no-deps --user root backend chown -R app <data dir>`
+(the data dir is the `volumes:` target in `docker-compose.yml`).
+
 - Backend: http://localhost:8082
-- Frontend (dev mode, hot reload): http://localhost:5181
-- Frontend (demo/prod build, no override file): `docker compose -f docker-compose.yml up --build` → http://localhost:3007
+- Frontend (dev mode, hot reload): http://localhost:5181 (`docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build`)
+- Frontend (demo/prod build): `docker compose up --build` → http://localhost:3007
 
 > **Port note**: this agent uses 8082/3007/5181 instead of the series' otherwise-strict
 > `80{N}1`/`300{N-1}`/`517{N+2}` sequence (which would be 8081/3007/5180) because 8081 and 5180 are

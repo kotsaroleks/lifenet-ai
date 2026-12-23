@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from app import ticket_service
 
 
@@ -88,3 +90,24 @@ async def test_list_tickets_filters_by_status(db_session):
     acked_tickets = await ticket_service.list_tickets(db_session, status="acknowledged")
     assert len(open_tickets) == 1
     assert len(acked_tickets) == 1
+
+
+async def test_acknowledged_problem_is_not_ticketed_again_right_away(db_session):
+    first = await ticket_service.maybe_create_ticket(db_session, "LP-1000", "firmware_noncompliance", {}, 0.2)
+    await db_session.commit()
+    await ticket_service.acknowledge_ticket(db_session, first.ticket_id)
+    await db_session.commit()
+
+    again = await ticket_service.maybe_create_ticket(db_session, "LP-1000", "firmware_noncompliance", {}, 0.2)
+    assert again is None
+
+
+async def test_problem_still_there_after_the_snooze_gets_a_new_ticket(db_session):
+    first = await ticket_service.maybe_create_ticket(db_session, "LP-1000", "firmware_noncompliance", {}, 0.2)
+    await db_session.commit()
+    await ticket_service.acknowledge_ticket(db_session, first.ticket_id)
+    first.acknowledged_at = datetime.now(timezone.utc) - timedelta(hours=25)
+    await db_session.commit()
+
+    again = await ticket_service.maybe_create_ticket(db_session, "LP-1000", "firmware_noncompliance", {}, 0.2)
+    assert again is not None

@@ -2,8 +2,7 @@
 
 Re-review is allowed (pending -> justified -> deviation_confirmed, or the
 reverse) since a medical director may legitimately revise a prior call --
-each review call simply overwrites status/notes/reviewed_at, no special
-no-op branch needed.
+each call updates the flag and appends to its review history.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models_db import DeviationFlagRow
+from app.models_db import DeviationFlagRow, FlagReviewRow
 
 
 async def list_flags(
@@ -42,5 +41,13 @@ async def review_flag(
     flag.review_status = status
     flag.review_notes = notes
     flag.reviewed_at = datetime.now(timezone.utc)
+    session.add(FlagReviewRow(flag_id=flag_id, status=status, notes=notes, reviewed_at=flag.reviewed_at))
     await session.commit()
     return flag
+
+
+async def list_reviews(session: AsyncSession, flag_id: str) -> list[FlagReviewRow]:
+    result = await session.execute(
+        select(FlagReviewRow).where(FlagReviewRow.flag_id == flag_id).order_by(FlagReviewRow.review_id)
+    )
+    return list(result.scalars().all())

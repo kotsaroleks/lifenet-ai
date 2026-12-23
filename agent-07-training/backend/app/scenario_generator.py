@@ -93,3 +93,11 @@ def public_decision_points(decision_points: list[dict]) -> list[dict]:
         {k: v for k, v in dp.items() if k not in ("recommended_choice", "note")}
         for dp in decision_points
     ]
+
+
+def shuffled_options(decision_point: dict, seed: str) -> list[str]:
+    """Stored order has the recommended answer first, so it is never shown as is.
+    Seeded so that one session sees a stable order."""
+    options = list(decision_point["options"])
+    random.Random(f"{seed}:{decision_point['point_id']}").shuffle(options)
+    return options

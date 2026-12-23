@@ -171,3 +171,20 @@ def test_personalization_shifts_generated_mix_for_weak_trainee(client: TestClien
     ]
     respiratory_share = generated_types.count("respiratory") / len(generated_types)
     assert respiratory_share > 0.20
+
+
+def test_always_picking_the_first_option_does_not_pass(client: TestClient):
+    scores = []
+    for i in range(12):
+        scenario = client.post("/v1/scenarios/generate", json={"case_type": "cardiac"}).json()
+        state = client.post(
+            f"/v1/scenarios/{scenario['scenario_id']}/sessions", json={"trainee_id": f"clicker_{i}"}
+        ).json()
+        while state["status"] == "in_progress":
+            point = state["next_decision_point"]
+            state = client.post(
+                f"/v1/sessions/{state['session_id']}/decide",
+                json={"decision_point": point["point_id"], "choice": point["options"][0]},
+            ).json()
+        scores.append(state["score_pct"])
+    assert sum(scores) / len(scores) < 75

@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import scoring_engine
@@ -33,6 +34,10 @@ class OutOfOrderDecisionError(Exception):
 
 
 class InvalidChoiceError(Exception):
+    pass
+
+
+class DuplicateDecisionError(Exception):
     pass
 
 
@@ -94,11 +99,16 @@ async def decide(session: AsyncSession, session_id: str, decision_point: str, ch
         )
     )
 
+    try:
+        await session.flush()
+    except IntegrityError:
+        await session.rollback()
+        raise DuplicateDecisionError(decision_point)
+
     row.current_index += 1
     if row.current_index == len(scenario.decision_points):
         row.status = "completed"
         row.completed_at = datetime.now(timezone.utc)
-        await session.flush()  # ensure this session's DecisionRows are queryable before scoring reads them
         await scoring_engine.finalize_session(session, row)
 
     await session.commit()

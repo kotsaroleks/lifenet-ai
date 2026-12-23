@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import flag_service
 from app.db import get_session
 from app.models_db import DeviationFlagRow
-from app.schemas import FlagSchema, ReviewRequest
+from app.schemas import FlagReviewRecord, FlagSchema, ReviewRequest
 
 router = APIRouter()
 
@@ -44,3 +44,9 @@ async def review_flag(
     if row is None:
         raise HTTPException(status_code=404, detail="flag not found")
     return flag_row_to_schema(row)
+
+
+@router.get("/v1/flags/{flag_id}/reviews", response_model=list[FlagReviewRecord])
+async def list_reviews(flag_id: str, session: AsyncSession = Depends(get_session)) -> list[FlagReviewRecord]:
+    rows = await flag_service.list_reviews(session, flag_id)
+    return [FlagReviewRecord(status=r.status, notes=r.notes, reviewed_at=r.reviewed_at) for r in rows]

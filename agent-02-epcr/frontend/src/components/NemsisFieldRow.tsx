@@ -5,6 +5,7 @@ interface Props {
   meta: NemsisElementMeta;
   value: unknown;
   onSave: (value: unknown) => Promise<void>;
+  readOnly: boolean;
 }
 
 function isEmpty(value: unknown): boolean {
@@ -17,7 +18,7 @@ function displayValue(value: unknown): string {
   return String(value);
 }
 
-export function NemsisFieldRow({ meta, value, onSave }: Props) {
+export function NemsisFieldRow({ meta, value, onSave, readOnly }: Props) {
   const [editing, setEditing] = useState(false);
   const [draftValue, setDraftValue] = useState(displayValue(value));
   const [saving, setSaving] = useState(false);
@@ -61,13 +62,14 @@ export function NemsisFieldRow({ meta, value, onSave }: Props) {
           />
         ) : (
           <button
+            disabled={readOnly}
             onClick={() => {
               setDraftValue(displayValue(value));
               setEditing(true);
             }}
             className={`mt-0.5 block truncate text-left text-xs ${empty ? "italic text-amber-400" : "text-slate-400"}`}
           >
-            {empty ? "(not documented — click to fill in)" : displayValue(value)}
+            {empty ? (readOnly ? "(not documented)" : "(not documented — click to fill in)") : displayValue(value)}
           </button>
         )}
       </div>

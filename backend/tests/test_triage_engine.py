@@ -122,3 +122,17 @@ def test_end_to_end_latency_under_five_seconds():
                 return
 
     raise AssertionError("STEMI was never classified within the simulated window")
+
+
+def test_detect_beats_on_a_full_buffer_fits_well_inside_a_frame():
+    import random
+    import time
+
+    from app.triage_engine import detect_beats
+
+    rng = random.Random(1)
+    timestamps = [i / 500 for i in range(2500)]
+    samples = [rng.random() for _ in timestamps]
+    started = time.perf_counter()
+    detect_beats(timestamps, samples)
+    assert time.perf_counter() - started < 0.05

@@ -56,6 +56,11 @@ def test_clear_blocked_while_incomplete(client: TestClient):
     assert "missing" in resp.json()["detail"]
 
 
+def _value_for(draft: dict, element_id: str):
+    datatype = next(m["datatype"] for m in draft["nemsis_element_meta"] if m["element_id"] == element_id)
+    return 1 if datatype == "number" else "documented"
+
+
 def _fill_all_missing_and_clear(client: TestClient, scenario_template: str):
     start = client.post("/v1/calls/start", json={"scenario_template": scenario_template}).json()
     call_id = start["call_id"]
@@ -64,7 +69,7 @@ def _fill_all_missing_and_clear(client: TestClient, scenario_template: str):
     for missing_entry in draft["completeness"]["missing"]:
         element_id = missing_entry.split(" ")[0]
         edit_resp = client.post(
-            f"/v1/calls/{call_id}/pcr-draft/field", json={"element_id": element_id, "value": "documented"}
+            f"/v1/calls/{call_id}/pcr-draft/field", json={"element_id": element_id, "value": _value_for(draft, element_id)}
         )
         assert edit_resp.status_code == 200
 
@@ -107,3 +112,50 @@ def test_unknown_call_id_returns_404_everywhere(client: TestClient):
     assert client.post(f"/v1/calls/{fake_id}/transcript", json={"transcript": "x"}).status_code == 404
     assert client.post(f"/v1/calls/{fake_id}/pcr-draft/field", json={"element_id": "eScene.11", "value": "x"}).status_code == 404
     assert client.post(f"/v1/calls/{fake_id}/clear").status_code == 404
+
+
+def _start(client: TestClient, scenario: str = "chest_pain") -> str:
+    return client.post("/v1/calls/start", json={"scenario_template": scenario}).json()["call_id"]
+
+
+def _edit(client: TestClient, call_id: str, element_id: str, value):
+    return client.post(f"/v1/calls/{call_id}/pcr-draft/field", json={"element_id": element_id, "value": value})
+
+
+def test_cleared_call_is_immutable(client: TestClient):
+    _fill_all_missing_and_clear(client, "stroke")
+    call_id = _start(client, "stroke")
+    draft = client.get(f"/v1/calls/{call_id}/pcr-draft").json()
+    for entry in draft["completeness"]["missing"]:
+        element_id = entry.split(" ")[0]
+        assert _edit(client, call_id, element_id, _value_for(draft, element_id)).status_code == 200
+    assert client.post(f"/v1/calls/{call_id}/clear").status_code == 200
+    before = client.get(f"/v1/calls/{call_id}/pcr-draft").json()
+
+    assert _edit(client, call_id, "eScene.11", "elsewhere").status_code == 409
+    resp = client.post(f"/v1/calls/{call_id}/transcript", json={"transcript": "the weather is nice today"})
+    assert resp.status_code == 409
+    assert client.get(f"/v1/calls/{call_id}/pcr-draft").json() == before
+
+
+def test_edit_rejects_unknown_element_and_non_numeric_number(client: TestClient):
+    call_id = _start(client)
+    assert _edit(client, call_id, "eFake.99", "x").status_code == 422
+    assert _edit(client, call_id, "eVitals.06", "high").status_code == 422
+    resp = _edit(client, call_id, "eVitals.06", "132")
+    assert resp.status_code == 200
+    assert resp.json()["nemsis_elements"]["eVitals.06"] == 132
+
+
+def test_free_text_produces_no_clinical_data(client: TestClient):
+    call_id = _start(client)
+    resp = client.post(f"/v1/calls/{call_id}/transcript", json={"transcript": "the weather is nice today"})
+    body = resp.json()
+    elements = body["nemsis_elements"]
+    for element_id in (
+        "eSituation.07", "eSituation.08", "eSituation.09", "eSituation.11", "eVitals.01", "eVitals.06",
+        "eVitals.10", "eVitals.12", "eDisposition.01", "eDisposition.12", "eDisposition.18",
+    ):
+        assert elements[element_id] is None, element_id
+    assert "None" not in body["narrative_draft"]
+    assert "Transported" not in body["narrative_draft"]

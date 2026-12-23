@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import alert_service
 from app.db import get_session
-from app.schemas import Alert, ReviewRequest
+from app.schemas import Alert, ReviewRecord, ReviewRequest
 
 router = APIRouter()
 
@@ -33,3 +33,8 @@ async def review_alert(
     if alert is None:
         raise HTTPException(status_code=404, detail="alert not found")
     return alert
+
+
+@router.get("/v1/alerts/{alert_id}/reviews", response_model=list[ReviewRecord])
+async def get_alert_reviews(alert_id: str, session: AsyncSession = Depends(get_session)) -> list[ReviewRecord]:
+    return await alert_service.get_reviews(session, alert_id)

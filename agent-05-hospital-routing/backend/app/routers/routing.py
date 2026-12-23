@@ -8,7 +8,7 @@ from app.db import get_session
 from app.geo import LatLon
 from app.hospital_network import hospital_row_to_dict, list_hospitals
 from app.schemas import RecommendRequest, RecommendResponse
-from app.scoring_engine import recommend
+from app.scoring_engine import NoEligibleHospitalError, recommend
 
 router = APIRouter()
 
@@ -22,7 +22,10 @@ async def post_recommend(
         raise HTTPException(status_code=503, detail="Hospital network not seeded yet")
 
     origin = LatLon(body.location.lat, body.location.lon)
-    result = await recommend(hospitals, origin, body.suspected_condition, settings.osrm_candidate_cap)
+    try:
+        result = await recommend(hospitals, origin, body.suspected_condition, settings.osrm_candidate_cap)
+    except NoEligibleHospitalError:
+        raise HTTPException(status_code=503, detail="No hospital with an emergency department")
 
     return RecommendResponse(
         request_id=f"route_{uuid.uuid4().hex[:8]}",

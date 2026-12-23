@@ -62,6 +62,8 @@ class DetectionService:
         self._streak_source_refs: list[str] = []
         self._streak_affected_endpoints: set[str] = set()
         self._streak_scores: list[float] = []
+        self._streak_categories: set[str] = set()
+        self._acknowledged = False
 
     def observe(
         self,
@@ -85,18 +87,23 @@ class DetectionService:
         self._evict_old(now)
 
         if anomalous:
+            # A different kind of attack is news even while the acknowledged one goes on.
+            if self._acknowledged and category not in self._streak_categories:
+                seen = sum(1 for o in self._window if o.is_anomalous and o.category == category)
+                if seen >= settings.detection_min_anomalous_floor:
+                    self._reset_streak()
             cooldown_expired = (
                 self._last_anomalous_at is not None
                 and (now - self._last_anomalous_at).total_seconds() > settings.detection_cooldown_seconds
             )
             if self._last_anomalous_at is None or cooldown_expired:
+                self._reset_streak()
+            if self._streak_start_at is None:
                 self._streak_start_at = now
-                self._streak_source_refs = []
-                self._streak_affected_endpoints = set()
-                self._streak_scores = []
-                self._open_incident = False
 
             self._last_anomalous_at = now
+            if not self._acknowledged:
+                self._streak_categories.add(category)
             self._streak_source_refs.append(source_pattern_ref)
             self._streak_affected_endpoints.add(src_endpoint)
             self._streak_scores.append(anomaly_score)
@@ -106,7 +113,7 @@ class DetectionService:
         rate = anomalous_count / total if total else 0.0
         breach = rate >= settings.detection_anomaly_rate_threshold and anomalous_count >= settings.detection_min_anomalous_floor
 
-        if breach and anomalous:
+        if breach and anomalous and not self._acknowledged:
             action: EscalationAction = "new_incident" if not self._open_incident else "incident_updated"
             self._open_incident = True
             return EscalationResult(
@@ -123,16 +130,25 @@ class DetectionService:
         return EscalationResult(action="none")
 
     def ack(self) -> None:
-        """Clears the re-escalation guard immediately, even mid-cooldown --
-        otherwise acking during a live demo would suppress any further
-        escalation for the rest of the session if a second attack is
-        injected right after."""
+        """The current streak has been seen: it opens no further incident until
+        it goes quiet for the cooldown, or a different attack shows up."""
+        self._acknowledged = True
         self._open_incident = False
+
+    def expect_new_attack(self) -> None:
+        """For a deliberately injected attack, which is new by definition."""
+        if self._acknowledged:
+            self._reset_streak()
+
+    def _reset_streak(self) -> None:
+        self._open_incident = False
+        self._acknowledged = False
         self._last_anomalous_at = None
         self._streak_start_at = None
         self._streak_source_refs = []
         self._streak_affected_endpoints = set()
         self._streak_scores = []
+        self._streak_categories = set()
 
     def _evict_old(self, now: datetime) -> None:
         cutoff = now - timedelta(seconds=settings.detection_window_seconds)

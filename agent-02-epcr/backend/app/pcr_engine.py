@@ -1,6 +1,6 @@
 """PCR Drafting Engine.
 
-Maps parser output + a patient fixture + a vitals snapshot (live or baseline)
+Maps parser output + a patient fixture + a live vitals snapshot (if any)
 + call metadata onto the curated NEMSIS element table, and builds a concise
 narrative draft in the same clinical-shorthand tone as the spec's own sample.
 
@@ -19,48 +19,48 @@ import re
 from app.patient_fixtures import PatientFixture
 from app.transcript_parser import ParsedTranscript
 
-_SCENARIO_SITUATION: dict[str, dict[str, str]] = {
-    "chest_pain": {
-        "anatomic_location": "Chest",
-        "organ_system": "Cardiovascular",
-        "primary_symptom": "Chest Pain",
-        "primary_impression": "Suspected Acute Coronary Syndrome",
-    },
-    "mvc_trauma": {
+# Keyed by what the transcript actually says, never by the scenario the call was
+# started with: text that names no complaint yields no impression.
+_SITUATIONS: list[tuple[str, dict[str, str]]] = [
+    (r"\bMVC\b", {
         "anatomic_location": "Multiple/Other",
         "organ_system": "Musculoskeletal/Trauma",
         "primary_symptom": "Traumatic Injury",
         "primary_impression": "Blunt Trauma, Motor Vehicle Collision",
-    },
-    "fall": {
+    }),
+    (r"\bfall\b", {
         "anatomic_location": "Hip/Pelvis",
         "organ_system": "Musculoskeletal/Trauma",
         "primary_symptom": "Traumatic Injury",
         "primary_impression": "Fall Injury",
-    },
-    "respiratory_distress": {
-        "anatomic_location": "Chest",
-        "organ_system": "Respiratory",
-        "primary_symptom": "Shortness of Breath / Dyspnea",
-        "primary_impression": "Acute Exacerbation of COPD",
-    },
-    "stroke": {
+    }),
+    (r"\bweakness\b", {
         "anatomic_location": "Head/Neurological",
         "organ_system": "Neurological",
         "primary_symptom": "Weakness (Focal)",
         "primary_impression": "Suspected Acute Stroke/CVA",
-    },
-}
+    }),
+    (r"\bshortness of breath\b", {
+        "anatomic_location": "Chest",
+        "organ_system": "Respiratory",
+        "primary_symptom": "Shortness of Breath / Dyspnea",
+        "primary_impression": "Acute Exacerbation of COPD",
+    }),
+    (r"\bchest pain\b", {
+        "anatomic_location": "Chest",
+        "organ_system": "Cardiovascular",
+        "primary_symptom": "Chest Pain",
+        "primary_impression": "Suspected Acute Coronary Syndrome",
+    }),
+]
 
-_BASELINE_VITALS: dict[str, dict[str, float]] = {
-    "chest_pain": {"heart_rate_bpm": 110, "spo2_pct": 94, "resp_rate_bpm": 22, "bp_systolic": 155, "bp_diastolic": 95},
-    "mvc_trauma": {"heart_rate_bpm": 105, "spo2_pct": 96, "resp_rate_bpm": 20, "bp_systolic": 110, "bp_diastolic": 70},
-    "fall": {"heart_rate_bpm": 88, "spo2_pct": 96, "resp_rate_bpm": 18, "bp_systolic": 128, "bp_diastolic": 78},
-    "respiratory_distress": {
-        "heart_rate_bpm": 112, "spo2_pct": 88, "resp_rate_bpm": 26, "bp_systolic": 138, "bp_diastolic": 84,
-    },
-    "stroke": {"heart_rate_bpm": 82, "spo2_pct": 97, "resp_rate_bpm": 18, "bp_systolic": 172, "bp_diastolic": 96},
-}
+
+def _situation_for(chief_complaint: str | None) -> dict[str, str]:
+    for pattern, situation in _SITUATIONS:
+        if chief_complaint and re.search(pattern, chief_complaint, re.IGNORECASE):
+            return situation
+    return {}
+
 
 _DOSAGE_UNIT_RE = re.compile(r"[\d.]+\s?([A-Za-z]+)")
 
@@ -74,13 +74,13 @@ def draft_pcr(
     parsed: ParsedTranscript,
     fixture: PatientFixture,
     call_metadata: dict[str, str],
-    scenario_template: str,
     vitals_timeline_ref: str,
     vitals_snapshot: dict | None,
 ) -> tuple[dict[str, object], str]:
-    situation = _SCENARIO_SITUATION[scenario_template]
-    vitals = vitals_snapshot if vitals_snapshot else _BASELINE_VITALS[scenario_template]
-    source_ref = f"live:{vitals_timeline_ref}" if vitals_snapshot else f"vitals_timeline_ref:{vitals_timeline_ref}"
+    situation = _situation_for(parsed.chief_complaint)
+    vitals = vitals_snapshot or {}
+    source_ref = f"live:{vitals_timeline_ref}" if vitals_snapshot else None
+    transported = parsed.priority is not None
 
     has_medication = len(parsed.medications) > 0
     has_procedure = parsed.ecg_finding is not None
@@ -99,30 +99,34 @@ def draft_pcr(
         "ePatient.15": fixture.age,
         "ePatient.16": "Years",
         "ePatient.25": fixture.sex.capitalize(),
-        "eSituation.07": situation["anatomic_location"],
-        "eSituation.08": situation["organ_system"],
-        "eSituation.09": situation["primary_symptom"],
+        "eSituation.07": situation.get("anatomic_location"),
+        "eSituation.08": situation.get("organ_system"),
+        "eSituation.09": situation.get("primary_symptom"),
         "eSituation.10": None,
-        "eSituation.11": situation["primary_impression"],
+        "eSituation.11": situation.get("primary_impression"),
         # This PoC's fixtures don't distinguish allergy categories, so the same
         # list is used for both medication and environmental/food allergies.
         "eHistory.06": list(fixture.allergies),
         "eHistory.07": list(fixture.allergies),
         "eHistory.08": list(fixture.past_medical_history),
         "eHistory.12": list(fixture.home_medications),
-        "eVitals.01": call_metadata["unit_arrived_scene"],
-        "eVitals.06": vitals["bp_systolic"],
-        "eVitals.07": vitals["bp_diastolic"],
-        "eVitals.10": vitals["heart_rate_bpm"],
-        "eVitals.12": vitals["spo2_pct"],
-        "eVitals.14": vitals["resp_rate_bpm"],
+        "eVitals.01": call_metadata["unit_arrived_scene"] if vitals_snapshot else None,
+        "eVitals.06": vitals.get("bp_systolic"),
+        "eVitals.07": vitals.get("bp_diastolic"),
+        "eVitals.10": vitals.get("heart_rate_bpm"),
+        "eVitals.12": vitals.get("spo2_pct"),
+        "eVitals.14": vitals.get("resp_rate_bpm"),
         "eVitals.19-22": next((f for f in parsed.findings if f.startswith("GCS ")), None),
         "eVitals.source_ref": source_ref,
         "eDisposition.01": parsed.destination,
-        "eDisposition.12": "Transported by this EMS Unit",
-        "eDisposition.17": "Ground Ambulance",
-        "eDisposition.18": "Emergent (Lights and Siren)" if parsed.priority == 1 else "Non-Emergent (No Lights or Siren)",
-        "eDisposition.21": "Hospital",
+        "eDisposition.12": "Transported by this EMS Unit" if transported else None,
+        "eDisposition.17": "Ground Ambulance" if transported else None,
+        "eDisposition.18": (
+            None if not transported
+            else "Emergent (Lights and Siren)" if parsed.priority == 1
+            else "Non-Emergent (No Lights or Siren)"
+        ),
+        "eDisposition.21": "Hospital" if parsed.destination else None,
         "eDisposition.24": "Yes" if parsed.destination_prenotified else None,
         "eDisposition.25": call_metadata["unit_left_scene"] if parsed.destination_prenotified else None,
     }
@@ -161,7 +165,7 @@ def draft_pcr(
 
 def _build_narrative(parsed: ParsedTranscript, fixture: PatientFixture) -> str:
     age_sex = f"{fixture.age} y/o {fixture.sex[0].upper()}"
-    parts = [f"{age_sex}, {parsed.chief_complaint}."]
+    parts = [f"{age_sex}, {parsed.chief_complaint}." if parsed.chief_complaint else f"{age_sex}."]
 
     for med in parsed.medications:
         parts.append(f"{med['name'].capitalize()} {med['dose']} {med['route']} given {med['time']}.")
@@ -169,9 +173,10 @@ def _build_narrative(parsed: ParsedTranscript, fixture: PatientFixture) -> str:
     if parsed.findings:
         parts.append("; ".join(parsed.findings) + ".")
 
-    disposition = f"Transported P{parsed.priority}"
-    if parsed.destination_prenotified and parsed.prenotify_text:
-        disposition += f", {parsed.prenotify_text}"
-    parts.append(disposition + ".")
+    if parsed.priority is not None:
+        disposition = f"Transported P{parsed.priority}"
+        if parsed.destination_prenotified and parsed.prenotify_text:
+            disposition += f", {parsed.prenotify_text}"
+        parts.append(disposition + ".")
 
     return " ".join(parts)

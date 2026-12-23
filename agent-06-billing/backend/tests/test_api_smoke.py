@@ -1,7 +1,21 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app import pcr_source
 from app.main import app
+
+_BODY = {
+    "status": "cleared",
+    "nemsis_elements": {"eDisposition.18": "Emergent (Lights and Siren)"},
+    "completeness": {"required_total": 10, "populated": 10, "missing": []},
+}
+
+
+def _agent02_answers(status_code: int, body: dict | None = None):
+    async def fake(call_id: str):
+        return status_code, body or {}
+
+    return fake
 
 
 @pytest.fixture(scope="module")
@@ -42,14 +56,35 @@ def test_claim_from_call_new_generates_synthetic_priced_claim(client: TestClient
     assert body["status"] == "ready_for_review"
 
 
-def test_claim_from_call_bogus_id_falls_back_to_synthetic(client: TestClient):
-    # Agent 02 isn't running in this test environment -- any explicit call_id
-    # must gracefully fall back, never error.
+def test_claim_for_unreachable_call_is_502_and_nothing_is_invented(client: TestClient):
     resp = client.post("/v1/claims/from-call/call_definitely_not_real")
-    assert resp.status_code == 200
-    body = resp.json()
-    assert body["pcr_source"] == "synthetic"
-    assert body["requested_call_id"] == "call_definitely_not_real"
+    assert resp.status_code == 502
+
+
+def test_claim_for_unknown_call_is_404(client: TestClient, monkeypatch):
+    monkeypatch.setattr(pcr_source, "_request_agent02_pcr", _agent02_answers(404))
+    assert client.post("/v1/claims/from-call/call_TYPO123").status_code == 404
+
+
+def test_claim_for_open_call_is_409(client: TestClient, monkeypatch):
+    monkeypatch.setattr(pcr_source, "_request_agent02_pcr", _agent02_answers(200, {**_BODY, "status": "open"}))
+    assert client.post("/v1/claims/from-call/call_open01").status_code == 409
+
+
+def test_same_call_returns_the_same_claim(client: TestClient, monkeypatch):
+    monkeypatch.setattr(pcr_source, "_request_agent02_pcr", _agent02_answers(200, _BODY))
+    first = client.post("/v1/claims/from-call/call_dup001").json()
+    second = client.post("/v1/claims/from-call/call_dup001").json()
+    assert first["claim_id"] == second["claim_id"]
+
+
+def test_approved_claim_is_final_and_held_claim_can_be_approved(client: TestClient):
+    claim_id = client.post("/v1/claims/from-call/new").json()["claim_id"]
+    url = f"/v1/claims/{claim_id}/review"
+    assert client.post(url, json={"action": "hold", "notes": "need PCS"}).status_code == 200
+    assert client.post(url, json={"action": "approve"}).status_code == 200
+    assert client.post(url, json={"action": "hold", "notes": "again"}).status_code == 409
+    assert client.get(f"/v1/claims/{claim_id}").json()["status"] == "approved"
 
 
 def test_get_claim_round_trip(client: TestClient):

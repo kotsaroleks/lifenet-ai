@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.connection_manager import connection_manager
-from app.run_manager import run_manager
+from app.db import get_session
+from app.models_db import RunRow
+from app.run_manager import TooManyRunsError, run_manager
 from app.schemas import RunStartRequest, RunStartResponse, RunStatusResponse, VitalsPayload
 
 router = APIRouter()
@@ -11,7 +14,10 @@ router = APIRouter()
 
 @router.post("/v1/runs/start", response_model=RunStartResponse)
 async def start_run(payload: RunStartRequest) -> RunStartResponse:
-    state = await run_manager.start_run(payload.scenario)
+    try:
+        state = await run_manager.start_run(payload.scenario)
+    except TooManyRunsError:
+        raise HTTPException(status_code=429, detail="too many runs are streaming; wait for one to finish")
     return RunStartResponse(
         run_id=state.run_id,
         unit_id=state.unit_id,
@@ -21,10 +27,20 @@ async def start_run(payload: RunStartRequest) -> RunStartResponse:
 
 
 @router.get("/v1/runs/{run_id}", response_model=RunStatusResponse)
-async def get_run(run_id: str) -> RunStatusResponse:
+async def get_run(run_id: str, session: AsyncSession = Depends(get_session)) -> RunStatusResponse:
     state = run_manager.get_run(run_id)
     if state is None:
-        raise HTTPException(status_code=404, detail="run not found")
+        row = await session.get(RunRow, run_id)
+        if row is None:
+            raise HTTPException(status_code=404, detail="run not found")
+        return RunStatusResponse(
+            run_id=row.run_id,
+            scenario=row.scenario,
+            status="stopped",
+            started_at=row.started_at,
+            unit_id=row.unit_id,
+            eta_minutes=row.eta_minutes,
+        )
 
     latest_vitals = VitalsPayload(**state.latest_vitals) if state.latest_vitals else None
     return RunStatusResponse(

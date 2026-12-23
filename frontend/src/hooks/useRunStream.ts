@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { StreamFrame, VitalsPayload } from "../api/types";
+import { reconnectingSocket } from "./reconnectingSocket";
 
 const RING_BUFFER_SECONDS = 4;
 const SAMPLE_RATE_HZ = 500;
@@ -44,12 +45,8 @@ export function useRunStream(runId: string | null) {
     };
     setLatestVitals(null);
 
-    const ws = new WebSocket(api.runStreamUrl(runId));
-    ws.onopen = () => setConnected(true);
-    ws.onclose = () => setConnected(false);
-    ws.onerror = () => setConnected(false);
-    ws.onmessage = (event) => {
-      const frame: StreamFrame = JSON.parse(event.data);
+    return reconnectingSocket(api.runStreamUrl(runId), setConnected, (data) => {
+      const frame: StreamFrame = JSON.parse(data);
       setLatestVitals(frame.vitals);
       const buf = bufferRef.current;
       for (const value of frame.ecg_lead_ii_mv) {
@@ -57,9 +54,7 @@ export function useRunStream(runId: string | null) {
         buf.writeIndex = (buf.writeIndex + 1) % buf.samples.length;
         if (buf.writeIndex === 0) buf.filled = true;
       }
-    };
-
-    return () => ws.close();
+    });
   }, [runId]);
 
   return { latestVitals, connected, ecgBufferRef: bufferRef };

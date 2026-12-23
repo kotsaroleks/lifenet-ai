@@ -1,7 +1,7 @@
 # Pre-Arrival Triage & Handoff Agent — PoC
 
 > **Independent concept PoC.** Not affiliated with or endorsed by Stryker. "LIFENET" and
-> "LIFEPAK" (referenced in the original engineering spec this PoC implements) refer only to
+> "LIFEPAK" refer only to
 > the publicly described product concept — no proprietary Stryker data, code, or APIs are
 > used anywhere in this project.
 
@@ -61,11 +61,15 @@ Run Simulator (ecg_generator.py + vitals_generator.py)
 docker compose up --build
 ```
 
+Backend containers run as uid 10001. A data volume created before that change is owned by root and
+has to be handed over once: `docker compose run --rm --no-deps --user root backend chown -R app <data dir>`
+(the data dir is the `volumes:` target in `docker-compose.yml`).
+
 - Backend: http://localhost:8010 (host port 8000 was already taken by another local Docker
   project on this machine, so this PoC publishes on 8010 instead; the container still
   listens on 8000 internally)
-- Frontend (dev mode, hot reload): http://localhost:5173
-- Frontend (demo/prod build, no override file): `docker compose -f docker-compose.yml up --build` → http://localhost:3000
+- Frontend (dev mode, hot reload): http://localhost:5173 (`docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build`)
+- Frontend (demo/prod build): `docker compose up --build` → http://localhost:3000
 
 Open the Ambulance View, pick a scenario, hit start, then open the ED Dashboard in another
 tab to watch the alert arrive and review it.
@@ -97,4 +101,4 @@ docker compose exec -e DB_PATH=/app/data/test.db backend pytest -q
 - `backend/app/fixtures/ed_roster.json` is a static fixture for narrative framing, not wired
   to any real hospital bed-management/EHR system.
 - No real LIFEPAK integration, no HL7/FHIR handoff to an EHR, no multi-tenant security —
-  all explicitly out of scope per the original engineering spec.
+  all out of scope for this PoC (requirements: [docs/TZ.md](docs/TZ.md)).

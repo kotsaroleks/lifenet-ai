@@ -83,5 +83,13 @@ class RunStatusResponse(BaseModel):
 class ReviewRequest(BaseModel):
     action: ReviewAction
     notes: str | None = None
-    suspected_condition: str | None = None
+    suspected_condition: Literal["STEMI", "Stroke-suspect", "Routine"] | None = None
     recommended_pathway: str | None = None
+
+
+class ReviewRecord(BaseModel):
+    action: ReviewAction
+    notes: str | None
+    suspected_condition: str
+    recommended_pathway: str
+    reviewed_at: datetime

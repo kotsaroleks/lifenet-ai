@@ -1,4 +1,5 @@
 import httpx
+import pytest
 
 from app import pcr_source
 
@@ -44,46 +45,35 @@ async def test_get_pcr_live_success_returns_agent02_source(monkeypatch):
     assert result.completeness.missing == ["eVitals.06"]
 
 
-async def test_get_pcr_falls_back_when_call_not_cleared(monkeypatch):
-    class OpenCallClient(_FakeAsyncClient):
+async def test_get_pcr_raises_for_call_not_cleared(monkeypatch):
+    class Client(_FakeAsyncClient):
         async def get(self, url, **kwargs):
             return _FakeResponse(200, {**_LIVE_CLEARED_BODY, "status": "open"})
 
-    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", OpenCallClient)
-    result = await pcr_source.get_pcr("call_still_open")
-    assert result.source == "synthetic"
-    assert result.call_id.startswith("bill_synth_")
-    assert result.requested_call_id == "call_still_open"
+    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", Client)
+    with pytest.raises(pcr_source.CallNotClearedError):
+        await pcr_source.get_pcr("call_x")
 
 
-async def test_get_pcr_falls_back_on_404(monkeypatch):
-    class NotFoundClient(_FakeAsyncClient):
+async def test_get_pcr_raises_for_unknown_call(monkeypatch):
+    class Client(_FakeAsyncClient):
         async def get(self, url, **kwargs):
             return _FakeResponse(404)
 
-    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", NotFoundClient)
-    result = await pcr_source.get_pcr("call_does_not_exist")
-    assert result.source == "synthetic"
+    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", Client)
+    with pytest.raises(pcr_source.CallNotFoundError):
+        await pcr_source.get_pcr("call_x")
 
 
-async def test_get_pcr_falls_back_on_timeout(monkeypatch):
-    class TimeoutClient(_FakeAsyncClient):
+@pytest.mark.parametrize("error", [httpx.TimeoutException("timed out"), httpx.ConnectError("refused")])
+async def test_get_pcr_raises_when_agent02_is_unreachable(monkeypatch, error):
+    class Client(_FakeAsyncClient):
         async def get(self, url, **kwargs):
-            raise httpx.TimeoutException("timed out")
+            raise error
 
-    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", TimeoutClient)
-    result = await pcr_source.get_pcr("call_slow")
-    assert result.source == "synthetic"
-
-
-async def test_get_pcr_falls_back_on_connect_error(monkeypatch):
-    class RefusedClient(_FakeAsyncClient):
-        async def get(self, url, **kwargs):
-            raise httpx.ConnectError("refused")
-
-    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", RefusedClient)
-    result = await pcr_source.get_pcr("call_down")
-    assert result.source == "synthetic"
+    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", Client)
+    with pytest.raises(pcr_source.PcrSourceUnavailableError):
+        await pcr_source.get_pcr("call_x")
 
 
 async def test_get_pcr_blank_call_id_never_hits_network(monkeypatch):
@@ -112,14 +102,3 @@ async def test_new_sentinel_generates_fresh_random_pcr_each_time(monkeypatch):
     monkeypatch.setattr(pcr_source.httpx, "AsyncClient", _explode)
     call_ids = {(await pcr_source.get_pcr("new")).call_id for _ in range(10)}
     assert len(call_ids) > 1
-
-
-async def test_unreachable_specific_call_id_gives_deterministic_fallback(monkeypatch):
-    class RefusedClient(_FakeAsyncClient):
-        async def get(self, url, **kwargs):
-            raise httpx.ConnectError("refused")
-
-    monkeypatch.setattr(pcr_source.httpx, "AsyncClient", RefusedClient)
-    result_a = await pcr_source.get_pcr("call_typo123")
-    result_b = await pcr_source.get_pcr("call_typo123")
-    assert result_a.call_id == result_b.call_id

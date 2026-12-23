@@ -107,3 +107,48 @@ def test_review_workflow_reject(client: TestClient):
 def test_review_unknown_alert_returns_404(client: TestClient):
     resp = client.post("/v1/alerts/al_doesnotexist/review", json={"action": "accept"})
     assert resp.status_code == 404
+
+
+def _drafted_alert(client: TestClient) -> dict:
+    run_id = client.post("/v1/runs/start", json={"scenario": "STEMI"}).json()["run_id"]
+    for _ in range(50):
+        resp = client.get(f"/v1/alerts/{run_id}")
+        if resp.status_code == 200:
+            return resp.json()
+        time.sleep(0.2)
+    raise AssertionError("alert was never drafted")
+
+
+def test_edit_rejects_unknown_condition(client: TestClient):
+    alert = _drafted_alert(client)
+    resp = client.post(
+        f"/v1/alerts/{alert['alert_id']}/review", json={"action": "edit", "suspected_condition": "banana"}
+    )
+    assert resp.status_code == 422
+
+
+def test_every_review_is_kept(client: TestClient):
+    url = f"/v1/alerts/{_drafted_alert(client)['alert_id']}"
+    client.post(f"{url}/review", json={"action": "accept"})
+    client.post(f"{url}/review", json={"action": "reject", "notes": "second look"})
+    history = client.get(f"{url}/reviews").json()
+    assert [h["action"] for h in history] == ["accept", "reject"]
+
+
+def test_run_survives_in_the_database_after_leaving_memory(client: TestClient):
+    from app.run_manager import run_manager
+
+    run_id = client.post("/v1/runs/start", json={"scenario": "Neither"}).json()["run_id"]
+    run_manager.forget(run_id)
+    resp = client.get(f"/v1/runs/{run_id}")
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "stopped"
+
+
+def test_concurrent_runs_are_capped(client: TestClient):
+    from app.run_manager import run_manager
+
+    codes = [client.post("/v1/runs/start", json={"scenario": "Neither"}).status_code for _ in range(12)]
+    assert 429 in codes
+    for run_id in list(run_manager.active_run_ids()):
+        run_manager.forget(run_id)

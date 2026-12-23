@@ -7,8 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.connection_manager import connection_manager
-from app.models_db import AlertRow
-from app.schemas import Alert, ExplainFlags, PatientSnapshot
+from app.models_db import AlertReviewRow, AlertRow
+from app.schemas import Alert, ExplainFlags, PatientSnapshot, ReviewRecord
 from app.triage_engine import TriageResult
 
 
@@ -72,6 +72,22 @@ async def create_alert(
     return alert
 
 
+async def get_reviews(session: AsyncSession, alert_id: str) -> list[ReviewRecord]:
+    result = await session.execute(
+        select(AlertReviewRow).where(AlertReviewRow.alert_id == alert_id).order_by(AlertReviewRow.review_id)
+    )
+    return [
+        ReviewRecord(
+            action=r.action,
+            notes=r.notes,
+            suspected_condition=r.suspected_condition,
+            recommended_pathway=r.recommended_pathway,
+            reviewed_at=_as_utc(r.reviewed_at),
+        )
+        for r in result.scalars().all()
+    ]
+
+
 async def get_alert_by_run(session: AsyncSession, run_id: str) -> Alert | None:
     result = await session.execute(select(AlertRow).where(AlertRow.run_id == run_id))
     row = result.scalar_one_or_none()
@@ -115,6 +131,16 @@ async def review_alert(
         if recommended_pathway:
             row.recommended_pathway = recommended_pathway
 
+    session.add(
+        AlertReviewRow(
+            alert_id=alert_id,
+            action=action,
+            notes=notes,
+            suspected_condition=row.suspected_condition,
+            recommended_pathway=row.recommended_pathway,
+            reviewed_at=row.reviewed_at,
+        )
+    )
     await session.commit()
 
     alert = _row_to_alert(row)

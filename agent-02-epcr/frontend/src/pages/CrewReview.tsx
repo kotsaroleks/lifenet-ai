@@ -23,13 +23,18 @@ export function CrewReview() {
             Call <span className="text-slate-200">{draft.call_id}</span>
             {" · "}
             <span className={draft.vitals_source === "live" ? "text-emerald-400" : "text-slate-500"}>
-              vitals: {draft.vitals_source === "live" ? "live from Agent 01" : "reference only"}
+              vitals: {draft.vitals_source === "live" ? "live from Agent 01" : "not recorded"}
             </span>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <TranscriptPane transcript={draft.transcript} spans={draft.spans} />
-            <PcrDraftPane elements={draft.nemsis_elements} meta={draft.nemsis_element_meta} onEditField={editField} />
+            <PcrDraftPane
+              elements={draft.nemsis_elements}
+              meta={draft.nemsis_element_meta}
+              onEditField={editField}
+              readOnly={draft.status === "cleared"}
+            />
           </div>
 
           <div className="rounded-lg border border-slate-800 bg-slate-900 p-4 text-sm text-slate-300">

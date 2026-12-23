@@ -6,11 +6,12 @@ Agent 01's alert_service.py and Agent 02's call_manager.py.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.models_db import TicketRow
 
 _REASON_DETAIL = {
@@ -38,11 +39,18 @@ def _new_ticket_id() -> str:
     return f"svc_{uuid.uuid4().hex[:6]}"
 
 
-async def has_open_ticket(session: AsyncSession, device_id: str, reason: str) -> bool:
+async def is_already_covered(session: AsyncSession, device_id: str, reason: str) -> bool:
+    """An open ticket covers the problem, and so does one acknowledged recently:
+    the repair takes time and the telemetry keeps reporting it meanwhile."""
+    snoozed_since = datetime.now(timezone.utc) - timedelta(hours=settings.ticket_snooze_hours)
     result = await session.execute(
-        select(TicketRow).where(
-            TicketRow.device_id == device_id, TicketRow.reason == reason, TicketRow.status == "open"
+        select(TicketRow.ticket_id)
+        .where(
+            TicketRow.device_id == device_id,
+            TicketRow.reason == reason,
+            or_(TicketRow.status == "open", TicketRow.acknowledged_at > snoozed_since),
         )
+        .limit(1)
     )
     return result.scalar_one_or_none() is not None
 
@@ -50,7 +58,7 @@ async def has_open_ticket(session: AsyncSession, device_id: str, reason: str) ->
 async def maybe_create_ticket(
     session: AsyncSession, device_id: str, reason: str, context: dict, risk_score: float
 ) -> TicketRow | None:
-    if await has_open_ticket(session, device_id, reason):
+    if await is_already_covered(session, device_id, reason):
         return None
 
     ticket = TicketRow(

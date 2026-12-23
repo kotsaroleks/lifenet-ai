@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import claim_assembly
+from app import claim_assembly, pcr_source
 from app.db import get_session
 from app.models_db import ClaimRow
 from app.schemas import ClaimOut, ReviewRequest
@@ -27,7 +27,14 @@ def _row_to_out(row: ClaimRow) -> ClaimOut:
 
 @router.post("/v1/claims/from-call/{call_id}", response_model=ClaimOut)
 async def post_claim_from_call(call_id: str, session: AsyncSession = Depends(get_session)) -> ClaimOut:
-    row = await claim_assembly.assemble_claim(session, call_id)
+    try:
+        row = await claim_assembly.assemble_claim(session, call_id)
+    except pcr_source.CallNotFoundError:
+        raise HTTPException(status_code=404, detail="Agent 02 has no call with this id")
+    except pcr_source.CallNotClearedError:
+        raise HTTPException(status_code=409, detail="The call is not cleared yet")
+    except pcr_source.PcrSourceUnavailableError:
+        raise HTTPException(status_code=502, detail="Agent 02 is unreachable")
     return _row_to_out(row)
 
 
@@ -43,7 +50,10 @@ async def get_claim(claim_id: str, session: AsyncSession = Depends(get_session))
 async def post_claim_review(
     claim_id: str, body: ReviewRequest, session: AsyncSession = Depends(get_session)
 ) -> ClaimOut:
-    row = await claim_assembly.review_claim(session, claim_id, body.action, body.notes)
+    try:
+        row = await claim_assembly.review_claim(session, claim_id, body.action, body.notes)
+    except claim_assembly.ClaimFinalError:
+        raise HTTPException(status_code=409, detail="The claim is already approved")
     if row is None:
         raise HTTPException(status_code=404, detail="Claim not found")
     return _row_to_out(row)

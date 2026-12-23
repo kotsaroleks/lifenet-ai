@@ -240,9 +240,7 @@
   (function () {
     // This page is normally served directly on its own port (8090), where
     // each card's relative /agent-0N/ links 404 (nothing on this container
-    // proxies them). It can also be reached through a shared reverse proxy
-    // (a local Caddy instance or a public tunnel, e.g. for an internet demo),
-    // where those same relative links resolve correctly against the proxy.
+    // proxies them). Behind a shared reverse proxy those same relative links resolve correctly against the proxy.
     // Only rewrite to absolute localhost URLs in the direct-access case.
     if (window.location.port !== "8090") return;
     var PORTS = {

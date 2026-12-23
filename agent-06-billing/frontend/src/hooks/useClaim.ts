@@ -10,6 +10,7 @@ export function useClaim() {
   async function loadClaim(callId: string) {
     setLoading(true);
     setError(null);
+    setClaim(null);
     try {
       const result = await api.createClaimFromCall(callId || "new");
       setClaim(result);

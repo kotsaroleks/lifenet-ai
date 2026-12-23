@@ -51,6 +51,8 @@ async def submit_transcript(
         call_row, draft_row = await call_manager.submit_transcript(session, call_id, payload.transcript)
     except call_manager.CallNotFoundError:
         raise HTTPException(status_code=404, detail="call not found")
+    except call_manager.CallClosedError:
+        raise HTTPException(status_code=409, detail="call is cleared and can no longer be changed")
     return call_manager.build_draft_response(call_row, draft_row)
 
 

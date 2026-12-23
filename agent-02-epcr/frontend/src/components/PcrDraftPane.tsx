@@ -5,6 +5,7 @@ interface Props {
   elements: Record<string, unknown>;
   meta: NemsisElementMeta[];
   onEditField: (elementId: string, value: unknown) => Promise<void>;
+  readOnly: boolean;
 }
 
 const SECTION_ORDER = [
@@ -20,7 +21,7 @@ const SECTION_ORDER = [
   "eDisposition",
 ];
 
-export function PcrDraftPane({ elements, meta, onEditField }: Props) {
+export function PcrDraftPane({ elements, meta, onEditField, readOnly }: Props) {
   const bySection = new Map<string, NemsisElementMeta[]>();
   for (const m of meta) {
     if (!bySection.has(m.section)) bySection.set(m.section, []);
@@ -40,6 +41,7 @@ export function PcrDraftPane({ elements, meta, onEditField }: Props) {
                 meta={m}
                 value={elements[m.element_id]}
                 onSave={(value) => onEditField(m.element_id, value)}
+                readOnly={readOnly}
               />
             ))}
           </div>

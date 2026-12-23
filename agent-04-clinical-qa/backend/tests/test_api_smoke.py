@@ -104,3 +104,54 @@ def test_cqi_report_pdf_export_returns_valid_pdf(client: TestClient):
     assert resp.headers["content-type"] == "application/pdf"
     assert resp.content[:5] == b"%PDF-"
     assert len(resp.content) > 500
+
+
+@pytest.mark.parametrize("fmt", ["json", "pdf"])
+def test_cqi_report_unknown_period_404(client: TestClient, fmt: str):
+    period = '<a rel="attachment" href="file:///etc/passwd">x</a>'
+    resp = client.get("/v1/reports/cqi", params={"period": period, "format": fmt})
+    assert resp.status_code == 404
+
+
+def test_cqi_report_existing_batch_id_is_accepted(client: TestClient):
+    batch_id = client.get("/v1/reports/cqi").json()["batch_id"]
+    resp = client.get("/v1/reports/cqi", params={"period": batch_id})
+    assert resp.status_code == 200
+    assert resp.json()["batch_id"] == batch_id
+
+
+@pytest.mark.parametrize("batch_size", [-5, 0, 100_000])
+def test_batch_size_is_bounded(client: TestClient, batch_size: int):
+    assert client.post("/v1/cases/generate", json={"batch_size": batch_size}).status_code == 422
+
+
+def _stemi(case_id: str, **times) -> dict:
+    return {"case_id": case_id, "chief_complaint": "Chest Pain", "impression": "STEMI", "times": times}
+
+
+def test_import_rejects_bad_time_and_duplicate_ids(client: TestClient):
+    bad = client.post("/v1/cases/import", json={"cases": [_stemi("imp_bad", patient_contact="yesterday")]})
+    assert bad.status_code == 422
+
+    twice = client.post("/v1/cases/import", json={"cases": [_stemi("imp_twice"), _stemi("imp_twice")]})
+    assert twice.status_code == 409
+
+    assert client.post("/v1/cases/import", json={"cases": [_stemi("imp_once")]}).status_code == 200
+    assert client.post("/v1/cases/import", json={"cases": [_stemi("imp_once")]}).status_code == 409
+
+
+def test_negative_interval_does_not_pass(client: TestClient):
+    case = _stemi("imp_negative", patient_contact="2026-01-01T09:10:00Z", ecg_acquired="2026-01-01T09:00:00")
+    assert client.post("/v1/cases/import", json={"cases": [case]}).status_code == 200
+    measures = client.get("/v1/cases/imp_negative/scoring").json()["measures"]
+    result = next(m for m in measures if m["measure_id"] == "fmc_to_ecg_10min")
+    assert result["result"] == "FAIL"
+
+
+def test_every_flag_review_is_kept(client: TestClient):
+    client.post("/v1/cases/generate", json={"batch_size": 100})
+    flag_id = client.get("/v1/flags", params={"status": "pending"}).json()[0]["flag_id"]
+    client.post(f"/v1/flags/{flag_id}/review", json={"status": "justified"})
+    client.post(f"/v1/flags/{flag_id}/review", json={"status": "deviation_confirmed", "notes": "second look"})
+    history = client.get(f"/v1/flags/{flag_id}/reviews").json()
+    assert [h["status"] for h in history] == ["justified", "deviation_confirmed"]

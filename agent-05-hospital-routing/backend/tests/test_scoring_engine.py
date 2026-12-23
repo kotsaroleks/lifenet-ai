@@ -96,3 +96,26 @@ def test_build_explain_stemi_uses_cath_lab_phrasing():
     explain = build_explain(nearest, recommended, "STEMI")
     assert "lacks a cath lab" in explain
     assert "has a cath lab" in explain
+
+
+async def test_incapable_hospital_is_never_recommended_over_a_capable_one(monkeypatch):
+    near_idle = _hospital("near", 39.71, -104.91, {"stroke_center_level": None}, 0.0)
+    far_busy = _hospital("far", 39.95, -105.20, {"stroke_center_level": "Primary"}, 99.0)
+    routes = {
+        (39.71, -104.91): RouteResult(drive_time_min=1.0, geometry=None, source="osrm"),
+        (39.95, -105.20): RouteResult(drive_time_min=45.0, geometry=None, source="osrm"),
+    }
+    _route_map(monkeypatch, routes)
+
+    result = await scoring_engine.recommend([near_idle, far_busy], ORIGIN, "stroke", candidate_cap=1)
+    assert result["recommendation"] == "far"
+    assert [c.facility_id for c in result["candidates"]] == ["far", "near"]
+
+
+async def test_explain_says_so_when_no_hospital_is_capable(monkeypatch):
+    only = _hospital("only", 39.71, -104.91, {"stroke_center_level": None}, 50.0)
+    _route_map(monkeypatch, {(39.71, -104.91): RouteResult(drive_time_min=5.0, geometry=None, source="osrm")})
+
+    result = await scoring_engine.recommend([only], ORIGIN, "stroke", candidate_cap=6)
+    assert result["explain"].startswith("No facility in this network has stroke center designation.")
+    assert "best-equipped" not in result["explain"]

@@ -29,18 +29,35 @@ def test_als1_nonemergent_via_ecg():
     assert "eProcedures.03" in items[0].source_nemsis_field
 
 
-def test_als1_emergent_via_medication():
-    items = extract_line_items(
-        _elements(**{"eDisposition.18": "Emergent (Lights and Siren)", "eMedications.03": "Aspirin"}), CALL_ID
-    )
+def _emergent(**overrides) -> dict:
+    return _elements(**{"eDisposition.18": "Emergent (Lights and Siren)", **overrides})
+
+
+def test_oral_aspirin_alone_is_not_an_als_intervention():
+    items = extract_line_items(_emergent(**{"eMedications.03": "Aspirin", "eMedications.04": "PO"}), CALL_ID)
+    assert items[0].hcpcs_code == "A0429"
+
+
+def test_als1_emergent_via_iv_medication():
+    items = extract_line_items(_emergent(**{"eMedications.03": "Morphine", "eMedications.04": "IV"}), CALL_ID)
     assert items[0].hcpcs_code == "A0427"
-    assert "eMedications.03" in items[0].source_nemsis_field
+    assert "eMedications.04" in items[0].source_nemsis_field
 
 
-def test_als2_via_two_plus_medications():
-    items = extract_line_items(
-        _elements(**{"eDisposition.18": "Emergent (Lights and Siren)", "eMedications.99": 2}), CALL_ID
-    )
+def test_als2_needs_three_iv_administrations():
+    two = _emergent(**{"eMedications.03": "Fentanyl", "eMedications.04": "IV", "eMedications.99": 2})
+    assert extract_line_items(two, CALL_ID)[0].hcpcs_code == "A0427"
+    three = {**two, "eMedications.99": 3}
+    assert extract_line_items(three, CALL_ID)[0].hcpcs_code == "A0433"
+
+
+def test_three_oral_medications_are_not_als2():
+    elements = _emergent(**{"eMedications.03": "Aspirin", "eMedications.04": "PO", "eMedications.99": 3})
+    assert extract_line_items(elements, CALL_ID)[0].hcpcs_code == "A0429"
+
+
+def test_intraosseous_line_is_als2():
+    items = extract_line_items(_emergent(**{"eMedications.03": "Epinephrine", "eMedications.04": "IO"}), CALL_ID)
     assert items[0].hcpcs_code == "A0433"
 
 

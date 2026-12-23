@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, Integer, String
+from sqlalchemy import JSON, Float, Integer, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.utc import UtcDateTime
 
 class Base(DeclarativeBase):
     pass
@@ -29,7 +30,7 @@ class HospitalRow(Base):
     # Current simulated capacity, updated in place on each tick.
     ed_occupancy_pct: Mapped[float] = mapped_column(Float, default=70.0)
     icu_beds_available: Mapped[int] = mapped_column(Integer, default=5)
-    capacity_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    capacity_updated_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=_utcnow)
 
 
 class CapacityHistoryRow(Base):
@@ -40,7 +41,7 @@ class CapacityHistoryRow(Base):
     tick_number: Mapped[int] = mapped_column(Integer)
     ed_occupancy_pct: Mapped[float] = mapped_column(Float)
     icu_beds_available: Mapped[int] = mapped_column(Integer)
-    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    timestamp: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=_utcnow)
 
 
 class SimulatorStateRow(Base):

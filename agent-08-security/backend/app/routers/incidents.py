@@ -26,5 +26,5 @@ async def ack_incident(incident_id: str, request: Request, session: AsyncSession
     row = await incident_service.ack_incident(session, incident_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Incident not found")
-    request.app.state.telemetry_producer.ack_cleared_guard()
+    request.app.state.telemetry_producer.ack_cleared_guard(incident_id)
     return row

@@ -27,7 +27,7 @@ export function CaseDetail() {
   }, [flagId]);
 
   useEffect(() => {
-    load();
+    load().catch((err: unknown) => setError(err instanceof Error ? err.message : "Failed to load the case"));
   }, [load]);
 
   async function handleReview(id: string, status: "justified" | "deviation_confirmed", notes: string) {

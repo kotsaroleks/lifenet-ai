@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, DateTime, Float, String
+from sqlalchemy import JSON, Float, String
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+from app.utc import UtcDateTime
 
 class Base(DeclarativeBase):
     pass
@@ -26,5 +27,17 @@ class ClaimRow(Base):
     denial_risk_flags: Mapped[list] = mapped_column(JSON)
     status: Mapped[str] = mapped_column(String, default="ready_for_review")
     review_notes: Mapped[str | None] = mapped_column(String, nullable=True)
-    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
+    reviewed_at: Mapped[datetime | None] = mapped_column(UtcDateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True), default=_utcnow)
+
+
+class ClaimReviewRow(Base):
+    """Every review decision, in order; ClaimRow only holds the latest one."""
+
+    __tablename__ = "claim_reviews"
+
+    review_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    claim_id: Mapped[str] = mapped_column(String, index=True)
+    action: Mapped[str] = mapped_column(String)
+    notes: Mapped[str | None] = mapped_column(String, nullable=True)
+    reviewed_at: Mapped[datetime] = mapped_column(UtcDateTime(timezone=True))

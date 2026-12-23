@@ -22,7 +22,6 @@ def _draft_for(template_id: str, seed: int = 1, vitals_snapshot=None):
         parsed=parsed,
         fixture=fixture,
         call_metadata=rendered.call_metadata.as_dict(),
-        scenario_template=template_id,
         vitals_timeline_ref="run_2b7a1c",
         vitals_snapshot=vitals_snapshot,
     )
@@ -51,10 +50,11 @@ def test_eSituation_mapped_per_scenario():
     assert elements["eSituation.11"] == "Suspected Acute Stroke/CVA"
 
 
-def test_baseline_vitals_used_when_no_snapshot():
+def test_vitals_stay_empty_without_a_source():
     elements, _, _, _ = _draft_for("respiratory_distress", vitals_snapshot=None)
-    assert elements["eVitals.12"] == 88  # baseline SpO2 for respiratory_distress
-    assert elements["eVitals.source_ref"] == "vitals_timeline_ref:run_2b7a1c"
+    for element_id in ("eVitals.01", "eVitals.06", "eVitals.07", "eVitals.10", "eVitals.12", "eVitals.14"):
+        assert elements[element_id] is None
+    assert elements["eVitals.source_ref"] is None
 
 
 def test_live_vitals_used_when_snapshot_provided():

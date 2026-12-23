@@ -39,6 +39,10 @@ async def import_cases(
 ) -> GenerateBatchResponse:
     """Spec-fidelity path: bulk-load caller-supplied NEMSIS-shaped case JSON."""
     batch_id = payload.batch_id or f"batch_import_{uuid.uuid4().hex[:6]}"
+    ids = [case.case_id for case in payload.cases]
+    known = await session.execute(select(CaseRow.case_id).where(CaseRow.case_id.in_(ids)).limit(1))
+    if len(set(ids)) != len(ids) or known.scalar_one_or_none() is not None:
+        raise HTTPException(status_code=409, detail="case_id already imported or repeated in this request")
     flags_created = await scoring_engine.import_cases(session, batch_id, payload.cases)
     return GenerateBatchResponse(batch_id=batch_id, case_count=len(payload.cases), flags_created=flags_created)
 

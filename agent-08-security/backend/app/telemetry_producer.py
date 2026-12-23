@@ -54,6 +54,7 @@ class TelemetryProducer:
         """Raises ValueError for an unrecognized category -- the router
         translates that into a 422."""
         self._burst = flow_simulator.start_burst(category)
+        self._detection.expect_new_attack()
 
     def recent_flows(self) -> list[dict]:
         return list(self._recent_flows)
@@ -93,9 +94,10 @@ class TelemetryProducer:
             if incident is not None:
                 await self._manager.broadcast({"type": "incident", "data": _incident_to_dict(incident)})
 
-    def ack_cleared_guard(self) -> None:
-        """Called by the incidents router after a successful ack so the
-        Detection Service's re-escalation guard clears immediately, even
-        mid-cooldown (see detection_service.DetectionService.ack)."""
+    def ack_cleared_guard(self, incident_id: str) -> None:
+        """Called by the incidents router after a successful ack. Acking an
+        older incident says nothing about the attack in progress."""
+        if incident_id != self._open_incident_id:
+            return
         self._detection.ack()
         self._open_incident_id = None

@@ -82,20 +82,34 @@ def test_gap_longer_than_window_and_cooldown_allows_fresh_escalation():
     assert results[-1].anomaly_type == "Anomalous Privilege-Escalation Pattern"
 
 
-def test_ack_clears_guard_immediately_even_mid_cooldown():
+def _acked_dos_attack() -> DetectionService:
     service = DetectionService()
     for i in range(10):
         _tick(service, i, anomalous=False)
     for i in range(10, 15):
         result = _tick(service, i, anomalous=True, category="dos")
     assert result.action == "new_incident"
-
     service.ack()
+    return service
 
-    # No time has passed (still well within the 20s cooldown), but ack()
-    # must have cleared the guard so this immediately escalates as new again.
-    result_after_ack = _tick(service, 15, anomalous=True, category="dos", now=BASE_TIME + timedelta(seconds=15.1))
-    assert result_after_ack.action == "new_incident"
+
+def test_ack_does_not_reopen_the_same_ongoing_attack():
+    service = _acked_dos_attack()
+    results = [_tick(service, i, anomalous=True, category="dos") for i in range(15, 30)]
+    assert {r.action for r in results} == {"none"}
+
+
+def test_a_different_attack_after_ack_is_a_new_incident():
+    service = _acked_dos_attack()
+    results = [_tick(service, i, anomalous=True, category="probe") for i in range(15, 20)]
+    assert results[-1].action == "new_incident"
+
+
+def test_a_deliberately_started_attack_after_ack_is_a_new_incident():
+    service = _acked_dos_attack()
+    service.expect_new_attack()
+    result = _tick(service, 15, anomalous=True, category="dos")
+    assert result.action == "new_incident"
 
 
 def test_none_result_has_empty_defaults():

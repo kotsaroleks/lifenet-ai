@@ -4,12 +4,15 @@ topology, not multiple concurrent runs -- a single subscriber set is enough."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 
 from fastapi import WebSocket
 
 logger = logging.getLogger(__name__)
+
+SEND_TIMEOUT_S = 1.0
 
 
 class ConnectionManager:
@@ -28,9 +31,10 @@ class ConnectionManager:
             return
         payload = json.dumps(message, default=str)
         dead: set[WebSocket] = set()
-        for ws in self._connections:
+        # A copy: clients connect and leave while we await.
+        for ws in list(self._connections):
             try:
-                await ws.send_text(payload)
+                await asyncio.wait_for(ws.send_text(payload), SEND_TIMEOUT_S)
             except Exception:
                 dead.add(ws)
         self._connections -= dead
