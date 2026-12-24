@@ -6,7 +6,7 @@ Open topics for the PoC series (Agents 01–08). Status as of 2026-12-23.
 - [ ] **Stable public demo URL** — only if external demos are needed again. Requires an own domain + named Cloudflare Tunnel (Quick Tunnel `trycloudflare.com` hostnames cannot be reserved). The previous `demo-proxy/` (Caddy + quick tunnel) was removed in commit `7060007`; it can be restored from git history.
 - [x] Remove the stale tunnel comment in `landing/public/index.html` (~line 244).
 - [x] Vite `base: "/agent-0N/"` and `BrowserRouter basename` were added for the proxy setup; decide whether to keep them or revert now that the proxy is gone. Decided: keep (V-0.1.0).
-- [ ] Delete the empty leftover folder `Documents\LifeNet AI` (locked by an earlier session).
+- [x] Delete the empty leftover folder `Documents\LifeNet AI` (locked by an earlier session). Moved to Recycle Bin 2026-12-24.
 
 ## Agent 08 — Security
 - [x] Improve classifier recall (currently 60.3% on NSL-KDD held-out, precision 96.7%, F1 74.3%). V-0.1.0: recall 80.6%, precision 96.2% on half of KDDTest+.
@@ -14,7 +14,7 @@ Open topics for the PoC series (Agents 01–08). Status as of 2026-12-23.
 
 ## Quality & delivery
 - ~~Add CI (GitHub Actions) running the 8 backend test suites (400 tests total) and frontend builds.~~ (won't do)
-- [ ] Review "Known Limitations" sections in `LifeNet_PoC_Documentation.docx` and turn each into an issue.
+- [x] Review "Known Limitations" sections in `LifeNet_PoC_Documentation.docx` and turn each into an issue. Decided 2026-12-24: publish only the 6 fixable ones (GitHub issues 1–6); the other 23 stay in the documentation only.
 - [ ] Re-capture screenshots / refresh the decks and docs if the UI changes.
 
 ## Housekeeping
