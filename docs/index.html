@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.10.1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>LifeNet AI — Concept PoC Documentation</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid #1a1a1a;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+  </style>
+  <style>
+  :root{color-scheme:light dark}
+  body{max-width:52rem;margin:0 auto;padding:2rem 1.25rem;font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+  h1,h2,h3{line-height:1.25}
+  h1{margin-top:2.5rem;border-bottom:1px solid #8886;padding-bottom:.3rem}
+  table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}
+  th,td{border:1px solid #8886;padding:.35rem .6rem;text-align:left;vertical-align:top}
+  #TOC{border:1px solid #8886;border-radius:8px;padding:.5rem 1rem}
+  </style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#agent-01-pre-arrival-triage-handoff-agent"
+id="toc-agent-01-pre-arrival-triage-handoff-agent">Agent 01 —
+Pre-Arrival Triage &amp; Handoff Agent</a></li>
+<li><a href="#agent-02-autonomous-epcr-documentation-agent"
+id="toc-agent-02-autonomous-epcr-documentation-agent">Agent 02 —
+Autonomous ePCR Documentation Agent</a></li>
+<li><a href="#agent-03-fleet-readiness-agent"
+id="toc-agent-03-fleet-readiness-agent">Agent 03 — Fleet Readiness
+Agent</a></li>
+<li><a href="#agent-04-clinical-quality-compliance-agent"
+id="toc-agent-04-clinical-quality-compliance-agent">Agent 04 — Clinical
+Quality &amp; Compliance Agent</a></li>
+<li><a href="#agent-05-hospital-capacity-routing-agent"
+id="toc-agent-05-hospital-capacity-routing-agent">Agent 05 — Hospital
+Capacity &amp; Routing Agent</a></li>
+<li><a href="#agent-06-billing-revenue-cycle-agent"
+id="toc-agent-06-billing-revenue-cycle-agent">Agent 06 — Billing &amp;
+Revenue Cycle Agent</a></li>
+<li><a href="#agent-07-training-simulation-agent"
+id="toc-agent-07-training-simulation-agent">Agent 07 — Training &amp;
+Simulation Agent</a></li>
+<li><a href="#agent-08-security-anomaly-watch-agent"
+id="toc-agent-08-security-anomaly-watch-agent">Agent 08 — Security &amp;
+Anomaly Watch Agent</a></li>
+</ul>
+</nav>
+<p><strong>LifeNet AI</strong></p>
+<p>Concept PoC Documentation</p>
+<p>2026-12-23</p>
+<p><em>Independent concept PoC series. Not affiliated with or endorsed
+by Stryker. No proprietary Stryker/LIFENET/LIFEPAK data, code, or APIs
+are used anywhere in this series.</em></p>
+<p>Eight concept PoCs exploring agentic ideas for the publicly described
+LIFENET/LIFEPAK ecosystem. All eight are built and running. Each PoC's
+data approach -- real, curated, or synthetic -- is stated plainly in its
+own section below and in its project README.</p>
+<p>Across all eight agents: ports are bound to 127.0.0.1; containers run
+as non-root; docker compose up --build starts the production frontend,
+and dev mode is run with -f docker-compose.yml -f
+docker-compose.dev.yml; all timestamps are UTC with an offset. There is
+still no authentication or Origin check. Requirements are in docs/TZ.md;
+the verification plan is in docs/VERIFICATION_PLAN.md.</p>
+<h1 id="agent-01-pre-arrival-triage-handoff-agent">Agent 01 —
+Pre-Arrival Triage &amp; Handoff Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective">Objective</h2>
+<p>Demonstrate that a rules-based agent can consume a live prehospital
+vitals/ECG stream, auto-draft a STEMI/stroke alert, and push a
+pre-arrival handoff packet to a receiving-facility dashboard, end to
+end, in under 5 seconds of simulated transport time.</p>
+<h2 id="architecture">Architecture</h2>
+<p>Run Simulator (synthetic vitals + ECG generator) -&gt; Triage Rules
+Engine (feature extraction + threshold cascade) -&gt; Alert Service
+(SQLite, WebSocket fan-out) -&gt; ED Dashboard (React), with a
+human-in-the-loop accept/edit/reject review step.</p>
+<h2 id="data-methodology">Data &amp; Methodology</h2>
+<ul>
+<li><p>ECG: a parametric sum-of-Gaussians P-QRS-T waveform model with an
+ST-elevation shelf for the STEMI-pattern scenario -- not derived from
+MIMIC-IV-ECG or any real recording.</p></li>
+<li><p>Classifier: an explainable rules/feature-threshold engine (beat
+detection, ST-segment measurement, vitals thresholds) -- not a trained
+ML model.</p></li>
+<li><p>Vitals: Ornstein-Uhlenbeck mean-reverting processes tuned for
+clinical plausibility, not fit to NEMSIS/CARES distributions.</p></li>
+<li><p>Fully self-contained: no external downloads, no PhysioNet
+credentialing needed.</p></li>
+</ul>
+<h2 id="api">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /v1/runs/start</td>
+<td>Start a simulated ambulance run for a scenario (STEMI / Stroke /
+Neither). At most 10 active runs; 429 when the limit is reached</td>
+</tr>
+<tr>
+<td>GET /v1/runs/{run_id}</td>
+<td>Run status + latest vitals snapshot</td>
+</tr>
+<tr>
+<td>WS /v1/runs/{run_id}/stream</td>
+<td>Live vitals + ECG frames</td>
+</tr>
+<tr>
+<td>GET /v1/alerts/{run_id}</td>
+<td>Current drafted alert, if any; suspected_condition is limited to
+STEMI, Stroke-suspect, Routine</td>
+</tr>
+<tr>
+<td>POST /v1/alerts/{alert_id}/review</td>
+<td>Accept, edit, or reject a drafted alert; every review is kept in
+history</td>
+</tr>
+<tr>
+<td>GET /v1/alerts/{alert_id}/reviews</td>
+<td>History of review decisions; 404 for an unknown alert_id</td>
+</tr>
+<tr>
+<td>WS /v1/dashboard/stream</td>
+<td>ED dashboard subscribes for live alert pushes</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3000">http://localhost:3000</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5173">http://localhost:5173</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8010">http://localhost:8010</a></p>
+<h2 id="known-limitations">Known Limitations</h2>
+<ul>
+<li><p>Not clinically validated -- a capability demo, not a diagnostic
+device.</p></li>
+<li><p>Synthetic ECG signal, not real patient data; rules engine, not a
+trained model.</p></li>
+<li><p>No real LIFEPAK integration, no HL7/FHIR handoff, no multi-tenant
+security.</p></li>
+</ul>
+<hr />
+<h1 id="agent-02-autonomous-epcr-documentation-agent">Agent 02 —
+Autonomous ePCR Documentation Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective-1">Objective</h2>
+<p>Demonstrate that an agent can take a simulated, templated text
+narrative (no speech recognition) plus a device vitals stream and
+auto-draft a structured, NEMSIS-shaped patient care report (PCR),
+flagging any missing NEMSIS-required field before a call clears.</p>
+<h2 id="architecture-1">Architecture</h2>
+<p>Scenario Templates + Patient Fixtures -&gt; Transcript Parser (regex
+entity extraction with character-offset spans) -&gt; PCR Drafting Engine
+-&gt; Completeness Checker -&gt; Crew Review UI (transcript | structured
+draft, inline edit).</p>
+<h2 id="data-methodology-1">Data &amp; Methodology</h2>
+<ul>
+<li><p>NEMSIS elements: a curated, representative subset (~47 elements)
+of real, publicly documented NEMSIS v3 Data Dictionary element IDs --
+not downloaded from the nemsis.org XSD, not the full official
+standard.</p></li>
+<li><p>Patient fixtures: hand-authored, Synthea-format-inspired sample
+patients -- not generated by the real Synthea tool.</p></li>
+<li><p>Transcript parsing: a regex/rule-based extractor tuned to 5 rigid
+scenario templates -- not spaCy or an LLM, and not a working
+speech-to-text system.</p></li>
+<li><p>Cross-agent integration: best-effort, non-blocking live vitals
+fetch from Agent 01's backend when a matching run_id is supplied, with
+instant graceful fallback if Agent 01 isn't reachable. Without live
+Agent 01 vitals, the eVitals fields stay empty; nothing is
+invented.</p></li>
+</ul>
+<h2 id="api-1">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /v1/calls/start</td>
+<td>Demo convenience: render a scenario transcript, parse it, and draft
+the PCR in one step</td>
+</tr>
+<tr>
+<td>POST /v1/calls/{call_id}/transcript</td>
+<td>(Re)submit a transcript, triggers (re)drafting; earlier drafts are
+kept</td>
+</tr>
+<tr>
+<td>GET /v1/calls/{call_id}/pcr-draft</td>
+<td>Current draft + completeness report + transcript + highlight
+spans</td>
+</tr>
+<tr>
+<td>POST /v1/calls/{call_id}/pcr-draft/field</td>
+<td>Edit a single NEMSIS field, re-runs completeness; an unknown field
+or a non-numeric number gives 422</td>
+</tr>
+<tr>
+<td>POST /v1/calls/{call_id}/clear</td>
+<td>Attempt to clear the call; 409 if required fields are missing. A
+cleared call is immutable (409)</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls-1">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3001">http://localhost:3001</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5174">http://localhost:5174</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8021">http://localhost:8021</a></p>
+<h2 id="known-limitations-1">Known Limitations</h2>
+<ul>
+<li><p>The transcript parser only works on this PoC's own rigid template
+phrasing -- not a general-purpose NLP system.</p></li>
+<li><p>No real NEMSIS state-submission integration, no
+legal/medical-record retention handling.</p></li>
+<li><p>Cross-agent vitals integration depends on Docker Desktop's
+host-gateway networking.</p></li>
+</ul>
+<hr />
+<h1 id="agent-03-fleet-readiness-agent">Agent 03 — Fleet Readiness
+Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective-2">Objective</h2>
+<p>Demonstrate that an agent can watch a fleet of simulated devices'
+telemetry (battery health, self-test results, firmware versions),
+predict which units are at risk of failing, and auto-generate a service
+ticket -- visualized on a fleet-manager dashboard.</p>
+<h2 id="architecture-2">Architecture</h2>
+<p>Fleet Telemetry Simulator (30 mock devices) -&gt; Battery RUL Model +
+Self-Test Failure Classifier -&gt; Risk Scoring (combined status) -&gt;
+Ticketing Service (deduped auto-tickets) -&gt; Fleet Dashboard (Fleet
+Grid / Device Detail / Service Queue).</p>
+<h2 id="data-methodology-2">Data &amp; Methodology</h2>
+<ul>
+<li><p>Battery degradation: REAL capacity-fade curves for 4 Li-ion cells
+(B0005, B0006, B0007, B0018) from the NASA PCoE Li-ion Battery Aging
+Dataset (Saha &amp; Goebel, 2007), downloaded and curated for this
+project.</p></li>
+<li><p>Self-test risk: a scikit-learn GradientBoostingClassifier trained
+on the REAL UCI AI4I 2020 Predictive Maintenance Dataset (10,000 rows,
+339 real positive failures).</p></li>
+<li><p>Unlike Agents 01/02, this PoC uses real downloaded open data
+throughout, since both datasets were low-friction to obtain.</p></li>
+<li><p>NASA cells are 18650-class lab cells, not LIFEPAK's actual
+battery chemistry; AI4I's sensors are industrial-milling-machine
+readings, reframed as a generic self-test analog, not literal
+defibrillator telemetry.</p></li>
+<li><p>The fleet itself, firmware compliance states, and ticket routing
+are simulated.</p></li>
+</ul>
+<h2 id="api-2">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET /v1/fleet</td>
+<td>Device list + status/risk/days-to-threshold/firmware</td>
+</tr>
+<tr>
+<td>GET /v1/fleet/{device_id}</td>
+<td>Battery history, self-test history, firmware, projected trend</td>
+</tr>
+<tr>
+<td>GET /v1/tickets</td>
+<td>Open + acknowledged service tickets</td>
+</tr>
+<tr>
+<td>POST /v1/tickets/{ticket_id}/ack</td>
+<td>Acknowledge a ticket (idempotent); suppresses the same device +
+reason for 24 h</td>
+</tr>
+<tr>
+<td>POST /v1/simulator/tick</td>
+<td>Advance every device by one telemetry tick</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls-2">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3002">http://localhost:3002</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5175">http://localhost:5175</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8031">http://localhost:8031</a></p>
+<h2 id="known-limitations-2">Known Limitations</h2>
+<ul>
+<li><p>Only 4 of the NASA dataset's 34 batteries are used; devices are
+randomly assigned one of these 4 trajectories.</p></li>
+<li><p>Cycles-to-days conversion assumes 1 cycle ~= 1 day of usage -- an
+explicit simplifying assumption.</p></li>
+<li><p>No real LIFEPAK hardware/firmware integration, no real
+depot/parts-inventory system, no warranty logic.</p></li>
+</ul>
+<hr />
+<h1 id="agent-04-clinical-quality-compliance-agent">Agent 04 — Clinical
+Quality &amp; Compliance Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective-3">Objective</h2>
+<p>Demonstrate that an agent can review closed EMS cases against
+published STEMI/stroke/cardiac-arrest performance measures, flag
+protocol deviations automatically with supporting data attached, and
+assemble a CQI (Continuous Quality Improvement) report a medical
+director would recognize.</p>
+<h2 id="architecture-3">Architecture</h2>
+<p>Synthetic NEMSIS-shaped case batch (or imported cases) -&gt; Measure
+Rule Library (5 real AHA-sourced measures) -&gt; Scoring Engine (writes
+a DeviationFlag per FAIL) -&gt; Review Queue UI (Justify/Confirm) -&gt;
+CQI Report (real CARES benchmark context) -&gt; PDF Export.</p>
+<h2 id="data-methodology-3">Data &amp; Methodology</h2>
+<ul>
+<li><p>Measure definitions are real: the 5 scored measures are this
+engineer's own reading of published AHA Mission: Lifeline EMS /
+GWTG-Stroke and dispatch-assisted-CPR performance literature -- not
+reviewed by a medical director, not a certified quality-measure
+implementation.</p></li>
+<li><p>The case batch is synthetic: the spec's real source (the NEMSIS
+Public-Release Research Dataset) is request-form gated, so cases are
+generated NEMSIS-shaped, deliberately not implying real
+provenance.</p></li>
+<li><p>CARES benchmark figures on the CQI report are real 2024
+statistics (bystander CPR rate, survival to discharge, favorable
+neurologic survival), shown for context only -- not a like-for-like
+population match.</p></li>
+<li><p>The physician-review workflow (Justified / Deviation Confirmed)
+is mocked -- no real medical-director sign-off or EMS agency
+integration.</p></li>
+</ul>
+<h2 id="api-3">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /v1/cases/generate</td>
+<td>Demo one-step generate + score + flag a batch of 200 synthetic cases
+(batch size 1-5000)</td>
+</tr>
+<tr>
+<td>POST /v1/cases/import</td>
+<td>Bulk-load caller-supplied NEMSIS-shaped case JSON (at most 5000
+cases); a duplicate case_id is 409</td>
+</tr>
+<tr>
+<td>GET /v1/cases/{case_id}/scoring</td>
+<td>All 5 measure results (incl. N/A) for one case</td>
+</tr>
+<tr>
+<td>GET /v1/flags</td>
+<td>List deviation flags, filterable by status/batch</td>
+</tr>
+<tr>
+<td>POST /v1/flags/{flag_id}/review</td>
+<td>Record a Justified / Deviation Confirmed review; every review is
+kept</td>
+</tr>
+<tr>
+<td>GET /v1/flags/{flag_id}/reviews</td>
+<td>History of review decisions; 404 for an unknown flag_id</td>
+</tr>
+<tr>
+<td>GET /v1/reports/cqi</td>
+<td>CQI report, JSON or PDF export; PDF export loads no external
+resources</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls-3">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3003">http://localhost:3003</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5176">http://localhost:5176</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8041">http://localhost:8041</a></p>
+<h2 id="known-limitations-3">Known Limitations</h2>
+<ul>
+<li><p>The cardiac-arrest measure's "call" anchor is unit_notified, not
+true 911-call receipt -- the real CARES/AHA metric starts earlier, at
+call receipt.</p></li>
+<li><p>CARES national benchmark figures are real but drawn from a
+different population/case-mix than this PoC's synthetic batch.</p></li>
+<li><p>Demo case batches are unseeded (genuinely random each click) --
+measure pass rates drift around configured target bands rather than
+landing exactly on them.</p></li>
+<li><p>No real EMS agency, NEMSIS submission, or medical-director
+identity/auth integration.</p></li>
+</ul>
+<hr />
+<h1 id="agent-05-hospital-capacity-routing-agent">Agent 05 — Hospital
+Capacity &amp; Routing Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective-4">Objective</h2>
+<p>Demonstrate that an agent can match an incoming patient's acuity to
+simulated bed availability across a hospital network and recommend the
+best-fit receiving facility -- not just the nearest one -- using real
+hospital location/capability data plus a simulated live capacity
+feed.</p>
+<h2 id="architecture-4">Architecture</h2>
+<p>Real CMS hospital data + one-time Nominatim geocoding (committed
+fixture, 21 Denver-metro hospitals) -&gt; Capability Matcher -&gt; OSRM
+Client (real drive time via public demo server, haversine fallback)
+-&gt; Scoring Engine (drive time + capability + capacity) -&gt; Capacity
+Simulator (synthetic diurnal occupancy) -&gt; Network Map UI (React +
+Leaflet).</p>
+<h2 id="data-methodology-4">Data &amp; Methodology</h2>
+<ul>
+<li><p>Hospital names, addresses, ownership, and CMS overall rating are
+real -- from the public CMS Hospital General Information dataset,
+filtered to ~21 real hospitals in the Denver-Boulder, CO metro
+area.</p></li>
+<li><p>Geolocation is real -- geocoded once via Nominatim
+(OpenStreetMap), respecting its usage policy, never geocoded live. Drive
+times are real road-network routing via OSRM's free public demo server,
+with a documented, clearly-labeled haversine fallback if that server is
+slow or unreachable.</p></li>
+<li><p>Stroke-center / trauma-level / cath-lab designations are
+hand-curated: a handful of real, well-documented flagship designations
+plus conservative estimates elsewhere -- never an invented
+claim.</p></li>
+<li><p>The "live" ED capacity feed is fully synthetic (a stylized
+diurnal + day-of-week occupancy pattern), not calibrated against real
+historical capacity data.</p></li>
+</ul>
+<h2 id="api-4">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET /v1/network/hospitals</td>
+<td>Real hospital list + current simulated capacity</td>
+</tr>
+<tr>
+<td>GET /v1/network/hospitals/{facility_id}/capacity-history</td>
+<td>Capacity trend history for one facility</td>
+</tr>
+<tr>
+<td>POST /v1/routing/recommend</td>
+<td>Ranked candidate hospitals + explain, for a location + suspected
+condition. Capability is a hard gate, so a capable hospital always ranks
+above an incapable one; 503 when no hospital has an emergency
+department</td>
+</tr>
+<tr>
+<td>POST /v1/simulator/tick</td>
+<td>Advance every hospital's simulated capacity one tick</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls-4">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3004">http://localhost:3004</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5177">http://localhost:5177</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8051">http://localhost:8051</a></p>
+<h2 id="known-limitations-4">Known Limitations</h2>
+<ul>
+<li><p>OSRM's public demo server has no uptime guarantee; degraded
+service falls back to the labeled haversine estimate.</p></li>
+<li><p>Capability designations beyond the well-documented flagship
+centers are lower-confidence, hand-curated estimates, not independently
+re-verified per facility.</p></li>
+<li><p>The synthetic capacity simulator's diurnal shape is a stylized
+approximation, not calibrated against real historical occupancy
+data.</p></li>
+<li><p>No real EMS dispatch, EHR/ADT bed-feed, or diversion-status
+integration.</p></li>
+</ul>
+<hr />
+<h1 id="agent-06-billing-revenue-cycle-agent">Agent 06 — Billing &amp;
+Revenue Cycle Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective-5">Objective</h2>
+<p>Demonstrate that an agent can extract billable
+procedures/interventions from a closed PCR, price them against real CMS
+ambulance fee-schedule rates, assemble a claim-ready package, and flag
+documentation gaps that typically trigger denials.</p>
+<h2 id="architecture-5">Architecture</h2>
+<p>Closed PCR (real cleared call fetched live from Agent 02 when a named
+call_id is supplied, or a standalone synthetic NEMSIS-shaped generator
+only when call_id is "new" or blank) -&gt; HCPCS Mapper (decision tree)
+-&gt; Fee Schedule (real CY2026 CMS Colorado-locality rates) -&gt;
+Denial Risk Engine (CARC 16/50/197/151) -&gt; Claim Review UI.</p>
+<h2 id="data-methodology-5">Data &amp; Methodology</h2>
+<ul>
+<li><p>Fee-schedule pricing is real: 8 ground-ambulance HCPCS rates
+transcribed verbatim from the actual public CMS CY2026 Ambulance Fee
+Schedule file, for a real Colorado locality -- illustrative pricing
+only; real agencies bill a different, often non-public, contracted
+rate.</p></li>
+<li><p>Denial-risk rules are heuristic, hand-curated from publicly
+documented denial patterns and real CARC categories (16, 50, 197, 151)
+-- not trained on real historical denial data.</p></li>
+<li><p>The closed-PCR input is dual-source: a synthetic generator only
+when call_id is "new" or blank, otherwise the real cleared call fetched
+from Agent 02's backend; a named call_id never falls back to synthetic
+data (it gives 404, 409 or 502 instead). The source is always labeled in
+the UI. Mileage is always synthesized for either source.</p></li>
+<li><p>ALS2 needs at least 3 IV medication administrations or an IO
+line; oral aspirin alone is BLS.</p></li>
+<li><p>The "claim" is a claim-ready summary, not a real X12 837
+file.</p></li>
+</ul>
+<h2 id="api-5">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /v1/claims/from-call/{call_id}</td>
+<td>Only "new" or blank call_id generates a synthetic claim; a named
+call_id gives 404 (unknown), 409 (not cleared) or 502 (Agent 02
+unreachable), never synthetic data. One claim per call</td>
+</tr>
+<tr>
+<td>GET /v1/claims/{claim_id}</td>
+<td>Fetch a claim (404 if missing)</td>
+</tr>
+<tr>
+<td>POST /v1/claims/{claim_id}/review</td>
+<td>Approve or hold a claim, with notes; an approved claim is final
+(409), a held one can still be approved</td>
+</tr>
+<tr>
+<td>GET /v1/fee-schedule/{hcpcs_code}</td>
+<td>Real CY2026 rate lookup (404 if unknown code)</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls-5">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3005">http://localhost:3005</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5178">http://localhost:5178</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8061">http://localhost:8061</a></p>
+<h2 id="known-limitations-5">Known Limitations</h2>
+<ul>
+<li><p>A0432 (rural paramedic intercept) is never auto-selected -- it
+depends on a two-unit dispatch fact neither data source can
+represent.</p></li>
+<li><p>Mileage is always a synthesized estimate, never a real documented
+run-sheet figure.</p></li>
+<li><p>Fee-schedule pricing uses one representative Colorado locality,
+not a full locality lookup by service address.</p></li>
+<li><p>No real 837/835 claim-file generation or clearinghouse
+integration.</p></li>
+</ul>
+<hr />
+<h1 id="agent-07-training-simulation-agent">Agent 07 — Training &amp;
+Simulation Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective-6">Objective</h2>
+<p>Demonstrate that an agent can serve scenario-based training modules
+built from hand-authored templates and give each trainee personalized,
+protocol-based feedback, using synthetic-patient data and real national
+EMS education standards.</p>
+<h2 id="architecture-6">Architecture</h2>
+<p>Patient fixture (hand-authored, Synthea-format-inspired) + Scenario
+template (4 case types, 3 decision points each, real NHTSA citations) +
+Case-mix weighting (real 2024 NEMSIS percentages for 3/4 types) -&gt;
+Scenario Generator -&gt; Trainee Session Engine -&gt; Feedback Scoring
+Engine -&gt; Cohort Service (Training Officer Dashboard).</p>
+<h2 id="data-methodology-6">Data &amp; Methodology</h2>
+<ul>
+<li><p>Patient fixtures are hand-authored, Synthea-format-inspired --
+not generated by the real Synthea tool.</p></li>
+<li><p>Case-mix weighting is real for 3 of 4 templates: exact
+percentages cited from the real, freely public NEMSIS 2024 National EMS
+Data Report (Chest Pain 9.2%, Injury Unspecified 8.0%, Shortness of
+Breath 6.4%); Stroke's weight is a clearly-labeled documented
+estimate.</p></li>
+<li><p>Protocol citations are real: cites the actual, current,
+public-domain NHTSA National EMS Education Standards (2021 revision) by
+real section name.</p></li>
+<li><p>The branching decision points and "correct path" logic are
+hand-authored against those real standards; cohort/trainee performance
+history is entirely simulated demo data, and personalization is simple
+rule-based logic, not an adaptive-learning model.</p></li>
+<li><p>Answer options are shuffled.</p></li>
+</ul>
+<h2 id="api-6">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST /v1/scenarios/generate</td>
+<td>Generate a Scenario (case_type, optional trainee_id)</td>
+</tr>
+<tr>
+<td>GET /v1/scenarios/{scenario_id}</td>
+<td>Fetch a generated scenario</td>
+</tr>
+<tr>
+<td>POST /v1/scenarios/{scenario_id}/sessions</td>
+<td>Start a trainee Session</td>
+</tr>
+<tr>
+<td>POST /v1/sessions/{session_id}/decide</td>
+<td>Record a decision-point choice; one decision per decision point (409
+on repeat)</td>
+</tr>
+<tr>
+<td>GET /v1/sessions/{session_id}/feedback</td>
+<td>Scored feedback for a completed session</td>
+</tr>
+<tr>
+<td>GET /v1/cohort/{cohort_id}/summary</td>
+<td>Cohort-wide performance summary</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls-6">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3006">http://localhost:3006</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5179">http://localhost:5179</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8071">http://localhost:8071</a></p>
+<h2 id="known-limitations-6">Known Limitations</h2>
+<ul>
+<li><p>Patient fixture selection is random with respect to case type,
+not matched to comorbidities.</p></li>
+<li><p>Only 4 case types / 3 decision points each -- a real MVP needs an
+ongoing content-authoring pipeline with EMS-educator review.</p></li>
+<li><p>Stroke's case-mix weight is a documented estimate, not derived
+from an exact published percentage.</p></li>
+<li><p>No real LMS/CE-credit integration, no voice/video simulation, no
+adaptive-learning model.</p></li>
+</ul>
+<hr />
+<h1 id="agent-08-security-anomaly-watch-agent">Agent 08 — Security &amp;
+Anomaly Watch Agent</h1>
+<p><strong>Status: Live</strong></p>
+<h2 id="objective-7">Objective</h2>
+<p>Demonstrate that an agent can continuously monitor data-flow
+telemetry across a simulated Gateway/Server architecture, detect
+anomalous patterns using a model trained on real network-intrusion data,
+and escalate with a full audit trail -- visualized on a
+security-operations dashboard.</p>
+<h2 id="architecture-7">Architecture</h2>
+<p>Flow Simulator (real NSL-KDD rows over a fictional Gateway/Server
+topology) -&gt; Anomaly Classifier (real RandomForest, trained once,
+committed artifact) -&gt; Detection Service (rolling 10s window,
+rate+floor escalation, cooldown guard) -&gt; Escalation &amp; Audit
+Service (IncidentRow + full audit trail) -&gt; WebSocket broadcast -&gt;
+SOC Dashboard UI.</p>
+<h2 id="data-methodology-7">Data &amp; Methodology</h2>
+<ul>
+<li><p>The anomaly classifier is a real RandomForestClassifier trained
+on the real NSL-KDD intrusion-detection benchmark, substituting for the
+spec's originally-named CICIDS2017 (UNB registration, multi-day
+approval) -- NSL-KDD is freely downloadable with zero
+registration.</p></li>
+<li><p>Real held-out metrics against KDDTest+ (125,973 real training
+rows; measured on half B, 11,272 real held-out test rows, with the
+threshold 0.1583 selected on half A): accuracy 87.2%, precision 96.2%,
+recall 80.6%, F1 87.7% -- the actual numbers this model produced, not
+invented.</p></li>
+<li><p>The Gateway/Server topology is entirely simulated, styled after
+LIFENET's publicly described architecture shape, not real
+infrastructure; every flow's actual feature values are real NSL-KDD data
+honestly mapped onto that fictional topology.</p></li>
+<li><p>Injected demo attacks are pre-selected real NSL-KDD attack rows
+that this model itself scores with high confidence, timed for the
+presentation rather than occurring at a random point.</p></li>
+<li><p>Real HHS OCR Breach Portal statistics (2024: 725 large healthcare
+data breaches, 81% caused by hacking/IT incidents, 241,582,022
+individuals affected) are used for narrative context only, never for
+model training.</p></li>
+</ul>
+<h2 id="api-7">API</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr>
+<th><strong>Endpoint</strong></th>
+<th><strong>Purpose</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WS /v1/telemetry/stream</td>
+<td>Live flow + incident broadcast, with backfill on connect</td>
+</tr>
+<tr>
+<td>GET /v1/incidents</td>
+<td>List incidents, descending by detected_at</td>
+</tr>
+<tr>
+<td>GET /v1/incidents/{incident_id}</td>
+<td>Full evidence + audit trail for one incident</td>
+</tr>
+<tr>
+<td>POST /v1/incidents/{incident_id}/ack</td>
+<td>Acknowledge an incident (idempotent); after acknowledgement, the
+same ongoing attack does not open a new incident</td>
+</tr>
+<tr>
+<td>POST /v1/simulator/inject-attack</td>
+<td>Start a real-attack demo burst (category: dos | probe | r2l |
+u2r)</td>
+</tr>
+<tr>
+<td>GET /v1/health</td>
+<td>Health check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="access-urls-7">Access URLs</h2>
+<p><strong>Frontend (prod):</strong> <a
+href="http://localhost:3007">http://localhost:3007</a></p>
+<p><strong>Frontend (dev):</strong> <a
+href="http://localhost:5181">http://localhost:5181</a></p>
+<p><strong>Backend API:</strong> <a
+href="http://localhost:8082">http://localhost:8082</a></p>
+<h2 id="known-limitations-7">Known Limitations</h2>
+<ul>
+<li><p>CICIDS2017 was the spec's originally-named dataset; NSL-KDD is a
+real, legitimate but different intrusion-detection benchmark,
+substituted for access-friction reasons.</p></li>
+<li><p>Flow records are ephemeral (never persisted) -- only escalated
+incidents are stored durably.</p></li>
+<li><p>The Gateway/Server topology, hostnames, and "attack" timing are
+all demo constructs; no real LIFENET integration or intrusion-response
+actions.</p></li>
+<li><p>Detection thresholds (rate, floor, cooldown, window) are
+explicit, documented PoC judgment calls, not derived from any real
+incident-response tuning process.</p></li>
+</ul>
+<hr />
+</body>
+</html>

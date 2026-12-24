@@ -3,7 +3,7 @@
 Open topics for the PoC series (Agents 01–08). Status as of 2026-12-23.
 
 ## Demo & infrastructure
-- [ ] **Stable public demo URL** — only if external demos are needed again. Requires an own domain + named Cloudflare Tunnel (Quick Tunnel `trycloudflare.com` hostnames cannot be reserved). The previous `demo-proxy/` (Caddy + quick tunnel) was removed in commit `7060007`; it can be restored from git history.
+- [ ] **Stable public demo URL** — only if external demos are needed again. Requires an own domain + named Cloudflare Tunnel (Quick Tunnel `trycloudflare.com` hostnames cannot be reserved). The previous `demo-proxy/` (Caddy + quick tunnel) was removed in commit `fbf755b`; it can be restored from git history.
 - [x] Remove the stale tunnel comment in `landing/public/index.html` (~line 244).
 - [x] Vite `base: "/agent-0N/"` and `BrowserRouter basename` were added for the proxy setup; decide whether to keep them or revert now that the proxy is gone. Decided: keep (V-0.1.0).
 - [x] Delete the empty leftover folder `Documents\LifeNet AI` (locked by an earlier session). Moved to Recycle Bin 2026-12-24.
