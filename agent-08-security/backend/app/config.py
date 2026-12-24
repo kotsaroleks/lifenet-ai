@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     # Detection Service rolling-window escalation thresholds.
     # Window must stay small relative to tick_interval * attack_burst_ticks, or a single burst's
     # anomalous flows get diluted below the rate threshold by the window's steady-state background
-    # volume (at 0.25s/tick, a 15s window holds ~60 flows -- an 18-tick burst at ~70% anomalous
-    # yields ~12-13 anomalous flows, giving a rate of ~0.20-0.22, comfortably above 0.15).
+    # volume (at 0.25s/tick, a 10s window holds ~40 flows -- an 18-tick burst at ~70% anomalous
+    # yields ~12-13 anomalous flows, giving a rate of ~0.30-0.33, comfortably above 0.2).
     detection_window_seconds: float = 10.0
     detection_anomaly_rate_threshold: float = 0.2
     detection_min_anomalous_floor: int = 5
