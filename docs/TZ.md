@@ -1,9 +1,11 @@
 # LifeNet AI: технічне завдання
 
+> This project is built only from publicly available information and open datasets. It uses nothing that belongs to Stryker or LIFENET: no proprietary data, code, APIs or materials.
+
 Редакція від 2026-12-23. Це вимоги: **що має бути**. Опис того, як зроблено, джерела даних і відомі обмеження
 лежать в [LifeNet_PoC_Documentation.docx](../LifeNet_PoC_Documentation.docx) (as-built) та в README агентів.
 
-Вимоги записані після реалізації, за результатами [аудиту](../AUDIT.md). Узгодженої зі замовником
+Вимоги записані після реалізації, за результатами аудиту. Узгодженої зі замовником
 редакції це не замінює.
 
 ## 0. Призначення й межі

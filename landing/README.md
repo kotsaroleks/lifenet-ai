@@ -1,5 +1,7 @@
 # LifeNet AI — Concept PoC Landing Page
 
+> This project is built only from publicly available information and open datasets. It uses nothing that belongs to Stryker or LIFENET: no proprietary data, code, APIs or materials.
+
 A single static page (nginx serving `public/index.html`) indexing all 8 concept PoCs in this
 series, with live links to the ones that are built and running.
 

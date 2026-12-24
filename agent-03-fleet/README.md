@@ -1,5 +1,7 @@
 # Fleet Readiness Agent — PoC
 
+> This project is built only from publicly available information and open datasets. It uses nothing that belongs to Stryker or LIFENET: no proprietary data, code, APIs or materials.
+
 > **Independent concept PoC.** Not affiliated with or endorsed by Stryker, NASA, or UCI. No
 > proprietary Stryker/LIFENET/LIFEPAK data, code, or APIs are used anywhere in this project.
 

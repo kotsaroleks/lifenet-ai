@@ -1,5 +1,7 @@
 # LifeNet AI: план формальної верифікації
 
+> This project is built only from publicly available information and open datasets. It uses nothing that belongs to Stryker or LIFENET: no proprietary data, code, APIs or materials.
+
 Редакція 0.2 (чернетка), 2026-12-23. Вимоги: [TZ.md](TZ.md). Базова версія: коміт, що містить цю редакцію
 та тести `test_verification.py`.
 

@@ -7,3 +7,10 @@ node_modules/
 frontend/dist/
 .env
 .work/
+
+# local working files, not part of the public repository
+/AUDIT.md
+/BACKLOG.md
+/CLAUDE.md
+.claude/
+scratch_*

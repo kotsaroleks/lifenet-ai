@@ -1,5 +1,7 @@
 # Pre-Arrival Triage & Handoff Agent — PoC
 
+> This project is built only from publicly available information and open datasets. It uses nothing that belongs to Stryker or LIFENET: no proprietary data, code, APIs or materials.
+
 > **Independent concept PoC.** Not affiliated with or endorsed by Stryker. "LIFENET" and
 > "LIFEPAK" refer only to
 > the publicly described product concept — no proprietary Stryker data, code, or APIs are

@@ -1,5 +1,7 @@
 # Changelog
 
+> This project is built only from publicly available information and open datasets. It uses nothing that belongs to Stryker or LIFENET: no proprietary data, code, APIs or materials.
+
 ## V-0.1.1 - 2026-12-24
 
 ### Fixed
