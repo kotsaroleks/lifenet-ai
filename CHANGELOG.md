@@ -2,6 +2,18 @@
 
 > This project is built only from publicly available information and open datasets. It uses nothing that belongs to Stryker or LIFENET: no proprietary data, code, APIs or materials.
 
+## V-0.1.2 - 2026-12-25
+
+### Added
+- Web version of the documentation on GitHub Pages (`docs/index.html`, styles in `docs/_head.html`): https://kotsaroleks.github.io/lifenet-ai/
+- A statement in the documents that the project is built only from publicly available information and open datasets and uses nothing that belongs to Stryker or LIFENET.
+
+### Changed
+- `docs/TZ.md`: Agent 08 acceptance criteria now match V-0.1.1 (precision 96.2%, recall 80.6%, detection window 10 s).
+- `LifeNet_PoC_Documentation.docx`: added the sources statement and the missing style definitions, so headings survive conversion.
+- Security & Anomaly Watch (agent-08): the detection comment in `config.py` describes the 10 s window and 0.2 rate. No behaviour change.
+- Repository: made public. Internal working files and a scratch file are no longer tracked.
+
 ## V-0.1.1 - 2026-12-24
 
 ### Fixed
