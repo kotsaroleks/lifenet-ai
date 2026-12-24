@@ -19,4 +19,4 @@ Open topics for the PoC series (Agents 01–08). Status as of 2026-12-23.
 
 ## Housekeeping
 - [x] The dev override is now `docker-compose.dev.yml`, so a plain `docker compose up` runs prod mode.
-- [ ] Agent 01 compose project name changed to `lifenetai`; remove old stopped `agent-01-poc-*` containers.
+- [x] Agent 01 compose project name changed to `lifenetai`; remove old stopped `agent-01-poc-*` containers. Removed 2026-12-24 (images kept).
